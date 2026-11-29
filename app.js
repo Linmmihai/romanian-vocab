@@ -85,7 +85,6 @@ const CARD_CONTENT_SWAP_DELAY_MS = 95;
 const FAST_PERSIST_DELAY_MS = 900;
 const {
   isRoVowel,
-  getVowelGroups: getStressGroupsForWord,
   autoStressWord,
   getStressDisplay,
   normalizeStressText,
@@ -1423,7 +1422,7 @@ async function loadExampleBank() {
   if (exampleBankLoadPromise) return exampleBankLoadPromise;
   exampleBankLoadPromise = (async () => {
   try {
-    const response = await fetch('./data/examples.json?v=20260812-adversarial-v2', { cache: 'reload' });
+    const response = await fetch(`./data/examples.json?v=${encodeURIComponent(VOCAB_DATA_VERSION)}`, { cache: 'reload' });
     if (!response.ok) {
       exampleBank = {};
       return exampleBank;
@@ -3174,7 +3173,7 @@ function unverifiedBadgeHtml(w) {
 function setStressHtml(id, w) {
   const el = document.getElementById(id);
   if (!el) return;
-  el.innerHTML = stressToHtml(getStressDisplay(w).text);
+  el.innerHTML = stressToHtml(getStressDisplay(w).text, w.ro);
   const length = [...String(w?.ro || '')].length;
   el.classList.toggle('long-word', length > 28 && length <= 40);
   el.classList.toggle('very-long-word', length > 40);
@@ -3183,10 +3182,10 @@ function setStressHtml(id, w) {
 function setGrammarText(id, w, stress = null) {
   const el = document.getElementById(id);
   if (!el) return;
-  const grammar = getGrammarInfo(w);
-  const autoNote = (stress || getStressDisplay(w)).auto ? ' · 自动重音待校对' : '';
-  el.textContent = `${grammar}${autoNote}`;
-  el.classList.toggle('unverified-text', isGrammarUnverified(w) || (stress || getStressDisplay(w)).auto);
+  const { note } = stress || getStressDisplay(w);
+  const usage = w.grammar_data?.usage_note;
+  el.textContent = [getGrammarInfo(w), note, usage].filter(Boolean).join(' · ');
+  el.classList.toggle('unverified-text', isGrammarUnverified(w) || Boolean(note));
 }
 
 function getCurrentScopeWords() {
@@ -6646,35 +6645,21 @@ function parseVerbClass(w) {
 }
 
 
-function stressVariant(ro, group) {
-  const lower = String(ro || '').toLocaleLowerCase('ro');
-  return lower.slice(0, group.start) + lower.slice(group.start, group.end).toLocaleUpperCase('ro') + lower.slice(group.end);
-}
-
 function getVerifiedStressValue(w) {
   const stress = getStressDisplay(w);
-  if (stress.auto || !stress.text) return null;
+  if (stress.note || !stress.text) return null;
+  const spelling = String(w?.ro || '').toLocaleLowerCase('ro');
+  if (!/^\p{L}+(?:-\p{L}+)*$/u.test(spelling)) return null;
   const source = normalizeStressText(stress.text);
-  const sourceLetters = source.replace(/[^A-Za-zĂÂÎȘȚăâîșț]/g, '').toLocaleLowerCase('ro');
-  const wordLetters = String(w.ro || '').replace(/[^A-Za-zĂÂÎȘȚăâîșț]/g, '').toLocaleLowerCase('ro');
-  return sourceLetters === wordLetters ? source : null;
-}
-
-function getStressAnswerVariant(w, options) {
-  const source = getVerifiedStressValue(w);
-  if (!source) return null;
-  const clean = source.replace(/[^A-Za-zĂÂÎȘȚăâîșț]/g, '');
-  const upperVowelIndex = [...clean].findIndex(ch => /[A-ZĂÂÎȘȚ]/.test(ch) && isRoVowel(ch));
-  if (upperVowelIndex < 0) return null;
-  const groups = getStressGroupsForWord(w.ro);
-  const target = groups.findIndex(g => upperVowelIndex >= g.start && upperVowelIndex < g.end);
-  return target >= 0 ? options[target] : null;
+  if (source.toLocaleLowerCase('ro') !== spelling) return null;
+  const markers = [...source].filter(char => /[A-ZĂÂÎȘȚ]/.test(char));
+  return markers.length === 1 && isRoVowel(markers[0]) ? source : null;
 }
 
 function buildFeedbackHtml(w, ok, context = {}) {
   if (!w) return '';
   const grammar = getGrammarInfo(w);
-  const stress = stressToHtml(getStressDisplay(w).text);
+  const stress = stressToHtml(getStressDisplay(w).text, w.ro);
   const parts = [];
   if (context.type === 'translation') {
     parts.push(`答案：${escapeHtml(w.zh || '')} · ${escapeHtml(w.ro || '')}`);
@@ -6698,7 +6683,7 @@ function getMistakeTip(w, context = {}) {
   if (context.type === 'listening') return '再听一遍正常速度和慢速，重点记住词首、重音和结尾。';
   if (context.type === 'nounPlural') return '名词题优先看性别和复数尾缀；同一尾缀的词可以一起练。';
   if (context.type === 'verbConj') return '动词题先识别不定式结尾，再记是否带 -ez 或 -esc。';
-  if (context.type === 'stress') return '重音题看下划线音节；不确定时先慢速朗读，再回到词卡。';
+  if (context.type === 'stress') return '下划线标出了重读元音。不确定时可以听慢速发音，再回到词卡复习。';
   if (isWordUnverified(w)) return '这个词仍有未核对信息，建议打开详情或报错让管理员检查。';
   return '系统已经记录这次错误，并会在智能练习里提高这个词的优先级。';
 }
@@ -6738,16 +6723,23 @@ function buildExercisePool() {
   }
   if (qExerciseMode === 'stress') {
     return scoped.map(w => {
-      const groups = getStressGroupsForWord(w.ro);
-      const options = groups.map(g => stressVariant(w.ro, g));
-      const finalAnswer = getStressAnswerVariant(w, options);
-      if (!finalAnswer || groups.length < 2) return null;
+      const answer = getVerifiedStressValue(w);
+      if (!answer) return null;
+      const spelling = answer.toLocaleLowerCase('ro');
+      const options = [];
+      for (let index = 0; index < spelling.length; index++) {
+        const char = spelling[index];
+        if (isRoVowel(char)) {
+          options.push(spelling.slice(0, index) + char.toLocaleUpperCase('ro') + spelling.slice(index + 1));
+        }
+      }
+      if (options.length < 2) return null;
       return {
         word: w,
         type: 'stress',
         question: w.ro,
-        sub: '选择应重读的音节',
-        answer: finalAnswer,
+        sub: '选择承载重音的元音',
+        answer,
         options
       };
     }).filter(Boolean);
@@ -7817,8 +7809,9 @@ function renderWordDetail(w) {
     ['主题', getTopicLabel(w.topic || w.cat)],
     ['词性', getPartOfSpeechLabel(normalizePartOfSpeech(w.part_of_speech, w))],
     ['词汇单位', getUnitTypeLabel(normalizeUnitType(w.unit_type, w, w.part_of_speech))],
-    ['语法', `${grammar}${stress.auto ? ' · 自动重音待校对' : ''}`],
-    ...(w.cefr ? [['CEFR', w.cefr]] : []),
+    ['语法', grammar],
+    ...(w.grammar_data?.study_group ? [['日常进阶', `${w.grammar_data.study_level} · ${w.grammar_data.study_group}`]] : []),
+    ...(w.cefr && !w.grammar_data?.study_group ? [['CEFR', w.cefr]] : []),
     ...(w.register ? [['语域', getRegisterLabel(w.register)]] : []),
     ...(hasProgress
       ? [
@@ -7834,12 +7827,17 @@ function renderWordDetail(w) {
       <div class="detail-zh">${escapeHtml(w.zh || '')}</div>
       <div class="detail-ro">${escapeHtml(w.ro || '')}</div>
       <div class="detail-label" style="margin-top:6px">重音标记</div>
-      <div class="card-stress-word" style="font-size:24px">${stressToHtml(stress.text)}</div>
+      <div class="card-stress-word" style="font-size:24px">${stressToHtml(stress.text, w.ro)}</div>
+      ${stress.note ? `<span class="detail-label">${escapeHtml(stress.note)}</span>` : ''}
       ${isWordUnverified(w) ? '<span class="unverified-badge" style="width:max-content">未核对</span>' : ''}
     </div>
     <div class="detail-grid">
       ${detailCells.map(([label, value]) => `<div class="detail-chip"><div class="detail-label">${escapeHtml(label)}</div><div class="detail-value">${escapeHtml(value)}</div></div>`).join('')}
     </div>
+    ${w.grammar_data?.usage_note ? `<div class="detail-chip">
+      <div class="detail-label">用法</div>
+      <div class="detail-value">${escapeHtml(w.grammar_data.usage_note)}</div>
+    </div>` : ''}
     <div class="detail-chip" style="${example ? '' : 'display:none'}">
       <div class="detail-label">例句</div>
       <div class="detail-value" id="detail-example">${exampleHtml(example)}</div>
@@ -8094,12 +8092,14 @@ function listQueueAction(w) {
 function ensureListTaxonomyFilters() {
   const topicSelect = document.getElementById('list-topic-filter');
   const posSelect = document.getElementById('list-pos-filter');
+  const focusSelect = document.getElementById('list-focus-filter');
   if (!topicSelect || !posSelect) return;
   const topics = [...new Set(W.map(w => normalizeTopic(w.topic || w.cat)).filter(Boolean))]
     .sort((a, b) => categoryRank(a) - categoryRank(b) || String(a).localeCompare(String(b), 'zh'));
   const partsOfSpeech = [...new Set(W.map(w => normalizePartOfSpeech(w.part_of_speech, w)).filter(Boolean))]
     .sort((a, b) => PARTS_OF_SPEECH.findIndex(item => item.value === a) - PARTS_OF_SPEECH.findIndex(item => item.value === b));
-  const signature = `${topics.join('|')}::${partsOfSpeech.join('|')}`;
+  const studyGroups = [...new Set(W.map(w => w.grammar_data?.study_group).filter(Boolean))];
+  const signature = `${topics.join('|')}::${partsOfSpeech.join('|')}::${studyGroups.join('|')}`;
   if (topicSelect.dataset.signature === signature && posSelect.dataset.signature === signature) return;
   const selectedTopic = topicSelect.value || 'all';
   const selectedPos = posSelect.value || 'all';
@@ -8111,6 +8111,14 @@ function ensureListTaxonomyFilters() {
   ).join('');
   topicSelect.value = topics.includes(selectedTopic) ? selectedTopic : 'all';
   posSelect.value = partsOfSpeech.includes(selectedPos) ? selectedPos : 'all';
+  if (focusSelect) {
+    const selectedFocus = focusSelect.value || 'all';
+    focusSelect.replaceChildren(new Option('全部表达', 'all'));
+    if (studyGroups.length) focusSelect.add(new Option('日常进阶 B2–C1', 'daily'));
+    studyGroups.forEach(group => focusSelect.add(new Option(group, group)));
+    if ([...focusSelect.options].some(option => option.value === selectedFocus)) focusSelect.value = selectedFocus;
+    focusSelect.hidden = !studyGroups.length;
+  }
   topicSelect.dataset.signature = signature;
   posSelect.dataset.signature = signature;
 }
@@ -8135,11 +8143,13 @@ function resetListFilters() {
   const collection = document.getElementById('list-collection-filter');
   const topic = document.getElementById('list-topic-filter');
   const pos = document.getElementById('list-pos-filter');
+  const focus = document.getElementById('list-focus-filter');
   if (search) search.value = '';
   if (status) status.value = 'all';
   if (collection) collection.value = 'all';
   if (topic) topic.value = 'all';
   if (pos) pos.value = 'all';
+  if (focus) focus.value = 'all';
   resetListPageAndRender();
   search?.focus();
 }
@@ -8162,6 +8172,7 @@ function renderList() {
   const collection = document.getElementById('list-collection-filter')?.value || 'all';
   const topic = document.getElementById('list-topic-filter')?.value || 'all';
   const pos = document.getElementById('list-pos-filter')?.value || 'all';
+  const focus = document.getElementById('list-focus-filter')?.value || 'all';
   const f = W.filter(w => {
     const normalizedTopic = normalizeTopic(w.topic || w.cat);
     const normalizedPos = normalizePartOfSpeech(w.part_of_speech, w);
@@ -8181,7 +8192,9 @@ function renderList() {
     const matchesCollection = collection === 'all' || wordMatchesLearningCollection(w, collection);
     const matchesTopic = topic === 'all' || normalizedTopic === topic;
     const matchesPos = pos === 'all' || normalizedPos === pos;
-    return matchesText && matchesStatus && matchesCollection && matchesTopic && matchesPos;
+    const group = w.grammar_data?.study_group;
+    const matchesFocus = focus === 'all' || group === focus || (focus === 'daily' && Boolean(group));
+    return matchesText && matchesStatus && matchesCollection && matchesTopic && matchesPos && matchesFocus;
   });
   const editBtns = (w) => userRole === 'admin'
     ? `<details class="word-actions">
@@ -8201,7 +8214,7 @@ function renderList() {
       <div style="min-width:0">
         <div class="word-zh">${escapeHtml(w.zh)}</div>
         <div class="word-ro">${escapeHtml(w.ro)}</div>
-        <div class="word-ipa${isWordUnverified(w) ? ' unverified-text' : ''}">${stressToHtml(stress.text)} · ${escapeHtml(grammar)}${stress.auto ? ' · 自动重音' : ''} ${unverifiedBadgeHtml(w)}</div>
+        <div class="word-ipa${isWordUnverified(w) ? ' unverified-text' : ''}">${stressToHtml(stress.text, w.ro)} · ${escapeHtml(grammar)}${stress.note ? ` · ${escapeHtml(stress.note)}` : ''} ${unverifiedBadgeHtml(w)}</div>
       </div>
       <div class="word-meta">
         <div class="word-cat">${escapeHtml(getTopicLabel(w.topic || w.cat))}</div>
@@ -8228,7 +8241,7 @@ function renderList() {
 
 function getMissingIpaWords() {
   return W
-    .filter(w => !String(w.ipa || '').trim())
+    .filter(w => Boolean(getStressDisplay(w).note))
     .sort((a, b) => {
       const sa = getDifficultScore(a);
       const sb = getDifficultScore(b);
@@ -8674,7 +8687,7 @@ async function submitAddWord() {
     const { submitted } = await apiSubmitWordsForReview(words, currentUser);
 
     const msg = `✅ 已提交 ${submitted} 个词，等待审核通过后进入正式词库`;
-    const missingIpa = words.filter(w => !String(w.ipa || '').trim()).length;
+    const missingIpa = words.filter(w => Boolean(getStressDisplay(w).note)).length;
     document.getElementById('aw-result').textContent = msg;
     document.getElementById('aw-result').style.color = 'var(--green-text)';
     showToast(missingIpa ? `${msg}；其中 ${missingIpa} 个缺少音标` : msg);
@@ -8832,7 +8845,7 @@ function renderMissingIpaPanel() {
         return `<div class="admin-word-row">
           <div>
             <div class="admin-word-name">${escapeHtml(w.zh || w.ro)}</div>
-            <div class="admin-word-meta">${escapeHtml(w.ro)} · 自动推测：${stressToHtml(stress.text)} · ${escapeHtml(getGrammarInfo(w))} · ${escapeHtml(getClassificationSummary(w))}</div>
+            <div class="admin-word-meta">${stressToHtml(stress.text, w.ro)} · ${escapeHtml(stress.note)} · ${escapeHtml(getGrammarInfo(w))} · ${escapeHtml(getClassificationSummary(w))}</div>
           </div>
           <div class="admin-word-actions">
             <button class="admin-btn edit" onclick="openEditById(${Number(w.id)})">补音标</button>
@@ -9020,7 +9033,7 @@ function renderPendingGrammarPanel() {
         return `<div class="admin-word-row">
           <div>
             <div class="admin-word-name">${escapeHtml(w.zh || w.ro)}</div>
-            <div class="admin-word-meta">${escapeHtml(w.ro)} · ${stressToHtml(stress.text)} · ${escapeHtml(grammar)} · ${escapeHtml(getClassificationSummary(w))}</div>
+            <div class="admin-word-meta">${escapeHtml(w.ro)} · ${stressToHtml(stress.text, w.ro)} · ${escapeHtml(grammar)} · ${escapeHtml(getClassificationSummary(w))}</div>
           </div>
           <div class="admin-word-actions">
             <button class="admin-btn edit" onclick="openEditById(${Number(w.id)})">核对</button>

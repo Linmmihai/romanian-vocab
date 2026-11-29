@@ -70,7 +70,7 @@ const WORDS_LOAD_TIMEOUT_MS = 3500;
 const BUNDLED_WORDS_LOAD_TIMEOUT_MS = 6000;
 // v3 invalidates caches created before online users became cloud-first. Those
 // caches can contain deleted word IDs that violate progress.word_id's FK.
-const VOCAB_DATA_VERSION = '20260812-adversarial-v2';
+const VOCAB_DATA_VERSION = '20261129-vocab-usage';
 const LEGACY_WORDS_CACHE_PREFIX = 'words_cache:';
 const PENDING_PROGRESS_RETRY_LIMIT = 25;
 const PENDING_PROGRESS_RETRY_CONCURRENCY = 5;

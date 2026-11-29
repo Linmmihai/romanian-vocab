@@ -63,7 +63,7 @@
   const LEARNING_COLLECTIONS = Object.freeze([
     { value: 'news_core', label: '新闻通用核心', description: '默认课程：通用高频词和跨栏目新闻表达' },
     { value: 'news_extension', label: '新闻扩展词', description: '中频新闻词，适合识读扩展' },
-    { value: 'scenario_phrasebook', label: '生活场景词书', description: '办事、就医、出行和服务场景表达' },
+    { value: 'scenario_phrasebook', label: '生活场景词书', description: '日常进阶搭配，以及办事、就医、出行和服务场景表达' },
     { value: 'specialist_law_public_affairs', label: '法律与公共事务', description: '法律、司法、公共行政和欧盟制度' },
     { value: 'specialist_economics_finance', label: '经济与金融', description: '宏观经济、银行、投资和财税' },
     { value: 'specialist_health_medicine', label: '医疗与健康', description: '临床、护理、公共卫生和医药' },
@@ -321,6 +321,7 @@
   function wordMatchesLearningCollection(word, collection = 'news_core') {
     if (!word || normalizeContentStatus(word.content_status || word.contentStatus) !== 'active') return false;
     const normalizedCollection = normalizeLearningCollection(collection);
+    if (normalizedCollection === 'scenario_phrasebook' && word.grammar_data?.study_group) return true;
     if (normalizedCollection.startsWith('specialist_')) {
       return getSpecialistBook(word) === normalizedCollection;
     }
@@ -536,7 +537,9 @@
     const issues = [];
     if (!clean(normalized.ro)) issues.push('missing_ro');
     if (!clean(normalized.zh)) issues.push('missing_zh');
-    if (!clean(normalized.ipa)) issues.push('missing_stress');
+    const stressStatus = normalized.stress_status || normalized.grammar_data.stress_status;
+    if (['needs_review', 'partial'].includes(stressStatus) ||
+      (!clean(normalized.ipa) && stressStatus !== 'unmarked')) issues.push('missing_stress');
     if (!clean(normalized.hint) && normalized.part_of_speech === 'other') issues.push('missing_grammar');
     if (!clean(normalized.example_ro)) issues.push('missing_example_ro');
     if (!clean(normalized.example_zh)) issues.push('missing_example_zh');

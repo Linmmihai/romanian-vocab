@@ -1,8 +1,8 @@
 {
-  "generatedAt": "2026-08-12T14:25:39.856Z",
+  "generatedAt": "2026-11-29T21:23:07+08:00",
   "source": "vocabulary primary examples",
-  "wordCount": 4867,
-  "matchedWordCount": 4867,
+  "wordCount": 5009,
+  "matchedWordCount": 5009,
   "examples": {
     "fenomen": [
       {
@@ -14153,9 +14153,9 @@
     ],
     "a se gândi": [
       {
-        "ro": "Se gândește mult la consecințele alegerilor sale.",
-        "zh": "他经常思考自己选择的后果。",
-        "source": "legacy_cloud"
+        "ro": "Mă gândesc să schimb programarea, dar vreau să verific mai întâi când ești liber.",
+        "zh": "我在考虑改约，不过想先确认你什么时候有空。",
+        "source": "daily_usage_20261129"
       }
     ],
     "a înțelege": [
@@ -14993,9 +14993,9 @@
     ],
     "a amâna": [
       {
-        "ro": "Au amânat ședința până marți dimineață.",
-        "zh": "他们把会议推迟到周二上午。",
-        "source": "legacy_cloud"
+        "ro": "Putem amâna discuția până luni? Azi nu mai apucăm să vorbim pe îndelete.",
+        "zh": "这事能推迟到周一谈吗？今天来不及慢慢聊了。",
+        "source": "daily_usage_20261129"
       }
     ],
     "a finaliza": [
@@ -18185,9 +18185,9 @@
     ],
     "a depune o cerere": [
       {
-        "ro": "A depus o cerere pentru schimbarea domiciliului.",
-        "zh": "他提交申请更改居住地。",
-        "source": "legacy_cloud"
+        "ro": "Poți depune cererea online, fără să mergi la ghișeu.",
+        "zh": "可以在网上提交申请，不用去窗口。",
+        "source": "daily_c1_20261129"
       }
     ],
     "a semna un contract": [
@@ -22245,9 +22245,9 @@
     ],
     "a aștepta": [
       {
-        "ro": "Aștept de douăzeci de minute.",
-        "zh": "我等了二十分钟。",
-        "source": "legacy_cloud"
+        "ro": "Te aștept la intrare. Nu mă așteptam să fie așa multă lume.",
+        "zh": "我在入口等你。没想到会有这么多人。",
+        "source": "daily_usage_20261129"
       }
     ],
     "a se întoarce": [
@@ -33053,9 +33053,9 @@
     ],
     "a confirma primirea": [
       {
-        "ro": "Confirm primirea coletului în aplicație.",
-        "zh": "我在应用里确认收货。",
-        "source": "legacy_cloud"
+        "ro": "Îmi puteți confirma primirea documentelor trimise ieri?",
+        "zh": "您能确认一下是否收到了我昨天发的材料吗？",
+        "source": "daily_c1_20261129"
       }
     ],
     "confirmare de plată": [
@@ -33858,16 +33858,16 @@
     ],
     "dacă am înțeles bine,...": [
       {
-        "ro": "Dacă am înțeles bine, termenul este vineri.",
-        "zh": "如果我理解得没错，截止日期是周五。",
-        "source": "phrase_curation_20260726"
+        "ro": "Dacă am înțeles bine, trebuie să trimit formularul până vineri.",
+        "zh": "如果我理解得对，我得在周五之前把表格发过去。",
+        "source": "daily_c1_20261129"
       }
     ],
     "cu alte cuvinte,...": [
       {
-        "ro": "Cu alte cuvinte, trebuie să începem de la zero.",
-        "zh": "换句话说，我们得从头开始。",
-        "source": "phrase_curation_20260726"
+        "ro": "Ultimul autobuz a plecat. Cu alte cuvinte, trebuie să luăm un taxi.",
+        "zh": "末班车已经走了。也就是说，我们得打车。",
+        "source": "daily_c1_20261129"
       }
     ],
     "are sens.": [
@@ -33886,23 +33886,23 @@
     ],
     "a ține cont de...": [
       {
-        "ro": "Trebuie să ținem cont de buget.",
-        "zh": "我们必须考虑预算。",
-        "source": "phrase_curation_20260726"
+        "ro": "Când stabilim ora, ținem cont și de programul celor care vin de departe.",
+        "zh": "定时间时，我们也得考虑住得远的人几点方便。",
+        "source": "daily_c1_20261129"
       }
     ],
     "a lua legătura cu...": [
       {
-        "ro": "Voi lua legătura cu serviciul clienți.",
-        "zh": "我会联系客户服务。",
-        "source": "phrase_curation_20260726"
+        "ro": "Trebuie să iei legătura cu administratorul blocului.",
+        "zh": "你得联系一下楼里的物业管理员。",
+        "source": "daily_c1_20261129"
       }
     ],
     "a avea de-a face cu...": [
       {
-        "ro": "Problema are de-a face cu ultima actualizare.",
-        "zh": "这个问题与上次更新有关。",
-        "source": "phrase_curation_20260726"
+        "ro": "La noul loc de muncă, am de-a face zilnic cu oameni foarte diferiți.",
+        "zh": "在新工作中，我每天都和各不相同的人打交道。",
+        "source": "daily_c1_20261129"
       }
     ],
     "a se ocupa de...": [
@@ -33998,9 +33998,9 @@
     ],
     "a rămâne în legătură": [
       {
-        "ro": "Să rămânem în legătură după curs.",
-        "zh": "课程结束后我们保持联系吧。",
-        "source": "phrase_curation_20260726"
+        "ro": "Chiar dacă te muți, sper să rămânem în legătură.",
+        "zh": "就算你搬家了，我也希望我们能保持联系。",
+        "source": "daily_c1_20261129"
       }
     ],
     "a nu avea rost": [
@@ -34071,6 +34071,1000 @@
         "ro": "Pot să pun o întrebare?",
         "zh": "我可以问一个问题吗？",
         "source": "phrase_curation_20260726"
+      }
+    ],
+    "a ajunge la o înțelegere": [
+      {
+        "ro": "După câteva discuții, am ajuns la o înțelegere în privința chiriei.",
+        "zh": "谈了几次之后，我们就房租达成了一致。",
+        "source": "daily_c1_20261129"
+      }
+    ],
+    "a cădea de acord": [
+      {
+        "ro": "Am căzut de acord să ne întâlnim direct la gară.",
+        "zh": "我们商量好了直接在火车站见面。",
+        "source": "daily_c1_20261129"
+      }
+    ],
+    "a pune la punct detaliile": [
+      {
+        "ro": "Ne auzim mâine ca să punem la punct ultimele detalii.",
+        "zh": "我们明天再联系，把最后几个细节敲定。",
+        "source": "daily_c1_20261129"
+      }
+    ],
+    "a lămuri o neînțelegere": [
+      {
+        "ro": "Am sunat-o ca să lămurim neînțelegerea de ieri.",
+        "zh": "我给她打了电话，好把昨天的误会解释清楚。",
+        "source": "daily_c1_20261129"
+      }
+    ],
+    "a reformula întrebarea": [
+      {
+        "ro": "Poți reformula întrebarea? Nu sunt sigur că am înțeles-o.",
+        "zh": "你能换个方式问吗？我不确定自己听懂了。",
+        "source": "daily_c1_20261129"
+      }
+    ],
+    "a intra în detalii": [
+      {
+        "ro": "Îți pot spune pe scurt ce s-a întâmplat, fără să intru în detalii.",
+        "zh": "我可以简单告诉你发生了什么，细节就先不说了。",
+        "source": "daily_c1_20261129"
+      }
+    ],
+    "a trece la subiect": [
+      {
+        "ro": "Avem doar zece minute, așa că hai să trecem la subiect.",
+        "zh": "我们只有十分钟，直接说正题吧。",
+        "source": "daily_c1_20261129"
+      }
+    ],
+    "a scoate din context": [
+      {
+        "ro": "Dacă scoți fraza din context, pare că am spus cu totul altceva.",
+        "zh": "如果把这句话单独摘出来，就好像我说的是完全不同的事。",
+        "source": "daily_c1_20261129"
+      }
+    ],
+    "ca să fiu mai precis": [
+      {
+        "ro": "Am fost la Brașov trei zile sau, ca să fiu mai precis, două zile și jumătate.",
+        "zh": "我在布拉索夫待了三天，准确来说是两天半。",
+        "source": "daily_c1_20261129"
+      }
+    ],
+    "în linii mari": [
+      {
+        "ro": "În linii mari, sunt de acord cu planul, dar aș schimba ordinea etapelor.",
+        "zh": "我大体同意这个计划，但想调整一下各阶段的顺序。",
+        "source": "daily_c1_20261129"
+      }
+    ],
+    "rămâne de văzut": [
+      {
+        "ro": "Rămâne de văzut dacă mai găsim bilete pentru sâmbătă.",
+        "zh": "还得看看能不能买到周六的票。",
+        "source": "daily_c1_20261129"
+      }
+    ],
+    "a muta o programare": [
+      {
+        "ro": "Aș vrea să mut programarea de joi pe luni, dacă se poate.",
+        "zh": "如果可以，我想把周四的预约改到周一。",
+        "source": "daily_c1_20261129"
+      }
+    ],
+    "a face loc în program": [
+      {
+        "ro": "Încerc să fac loc în program pentru o întâlnire de o jumătate de oră.",
+        "zh": "我试着在日程里挤出半小时开个会。",
+        "source": "daily_c1_20261129"
+      }
+    ],
+    "a stabili de comun acord": [
+      {
+        "ro": "Stabilim de comun acord o dată care să ne convină tuturor.",
+        "zh": "我们一起商定一个大家都方便的日期。",
+        "source": "daily_c1_20261129"
+      }
+    ],
+    "a anunța din timp": [
+      {
+        "ro": "Dacă nu mai poți veni, te rog să mă anunți din timp.",
+        "zh": "如果你来不了了，请早点跟我说。",
+        "source": "daily_c1_20261129"
+      }
+    ],
+    "a lăsa pe ultima sută de metri": [
+      {
+        "ro": "Nu lăsa toate pregătirile pe ultima sută de metri.",
+        "zh": "别把所有准备工作拖到最后一刻。",
+        "source": "daily_c1_20261129"
+      }
+    ],
+    "a da peste cap planurile": [
+      {
+        "ro": "Pana de curent ne-a dat peste cap toate planurile pentru seara asta.",
+        "zh": "停电把我们今晚的计划全打乱了。",
+        "source": "daily_c1_20261129"
+      }
+    ],
+    "a intervenit ceva": [
+      {
+        "ro": "Îmi pare rău, a intervenit ceva și nu mai pot ajunge la cină.",
+        "zh": "不好意思，我临时有事，赶不上晚饭了。",
+        "source": "daily_c1_20261129"
+      }
+    ],
+    "a rămâne pe altă dată": [
+      {
+        "ro": "Dacă nu poți azi, rămâne pe altă dată.",
+        "zh": "你今天要是没空，我们就改天吧。",
+        "source": "daily_c1_20261129"
+      }
+    ],
+    "a se încadra în termen": [
+      {
+        "ro": "Dacă primesc actele azi, mă pot încadra în termen.",
+        "zh": "如果我今天收到材料，就能赶上截止日期。",
+        "source": "daily_c1_20261129"
+      }
+    ],
+    "a avea timp la dispoziție": [
+      {
+        "ro": "Avem doar două zile la dispoziție pentru mutare.",
+        "zh": "我们只有两天时间搬家。",
+        "source": "daily_c1_20261129"
+      }
+    ],
+    "a veni cu o propunere": [
+      {
+        "ro": "Dacă ora asta nu vă convine, puteți veni cu o altă propunere.",
+        "zh": "如果这个时间你们不方便，可以提一个别的时间。",
+        "source": "daily_c1_20261129"
+      }
+    ],
+    "a da de veste": [
+      {
+        "ro": "Dă-mi de veste când ajungi la hotel.",
+        "zh": "到酒店了跟我说一声。",
+        "source": "daily_c1_20261129"
+      }
+    ],
+    "a se ocupa de restul": [
+      {
+        "ro": "Tu trimite invitațiile, iar eu mă ocup de restul.",
+        "zh": "你发邀请，剩下的事我来处理。",
+        "source": "daily_c1_20261129"
+      }
+    ],
+    "te descurci cu": [
+      {
+        "ro": "Te descurci cu aplicația sau vrei să-ți arăt cum se folosește?",
+        "zh": "这个应用你会用吗？要不要我给你演示一下？",
+        "source": "daily_c1_20261129"
+      }
+    ],
+    "a cere o lămurire": [
+      {
+        "ro": "Am sunat la recepție ca să cer o lămurire legată de factură.",
+        "zh": "我打电话到前台，想问清楚账单上的一处疑问。",
+        "source": "daily_c1_20261129"
+      }
+    ],
+    "a da de cineva": [
+      {
+        "ro": "Am încercat să dau de instalator, dar nu răspunde la telefon.",
+        "zh": "我试着联系水管工，可是他没接电话。",
+        "source": "daily_c1_20261129"
+      }
+    ],
+    "a ajunge la o soluție": [
+      {
+        "ro": "Sper să ajungem la o soluție care să ne convină amândurora.",
+        "zh": "希望我们能找到一个双方都能接受的办法。",
+        "source": "daily_c1_20261129"
+      }
+    ],
+    "a se confrunta cu o problemă": [
+      {
+        "ro": "Ne confruntăm cu o problemă la plata online.",
+        "zh": "我们在线支付时遇到了问题。",
+        "source": "daily_c1_20261129"
+      }
+    ],
+    "a rezolva pe loc": [
+      {
+        "ro": "Am mers la magazin, iar doamna de la casă a rezolvat problema pe loc.",
+        "zh": "我去了店里，收银员当场就把问题解决了。",
+        "source": "daily_c1_20261129"
+      }
+    ],
+    "a pune ceva deoparte": [
+      {
+        "ro": "Pun deoparte câte puțin în fiecare lună pentru concediu.",
+        "zh": "我每个月都存一点钱留着休假用。",
+        "source": "daily_c1_20261129"
+      }
+    ],
+    "a recupera banii": [
+      {
+        "ro": "Am returnat produsul, dar nu am reușit încă să recuperez banii.",
+        "zh": "我退了货，可钱还没拿回来。",
+        "source": "daily_c1_20261129"
+      }
+    ],
+    "a dura mai mult decât era prevăzut": [
+      {
+        "ro": "Reparația a durat mai mult decât era prevăzut.",
+        "zh": "维修耗时比原定的更久。",
+        "source": "daily_c1_20261129"
+      }
+    ],
+    "a lua măsuri": [
+      {
+        "ro": "Administratorul a promis că va lua măsuri ca să nu se mai repete problema.",
+        "zh": "管理员承诺会采取措施，避免问题再次发生。",
+        "source": "daily_c1_20261129"
+      }
+    ],
+    "a se baza pe": [
+      {
+        "ro": "Dacă întârzii, mă pot baza pe tine să iei copiii de la școală?",
+        "zh": "如果我来晚了，能请你帮我接孩子放学吗？",
+        "source": "daily_c1_20261129"
+      }
+    ],
+    "a face rost de": [
+      {
+        "ro": "Ai reușit să faci rost de două bilete la concert?",
+        "zh": "你弄到两张音乐会的票了吗？",
+        "source": "daily_c1_20261129"
+      }
+    ],
+    "a da de înțeles": [
+      {
+        "ro": "Mi-a dat de înțeles că preferă să discutăm între patru ochi.",
+        "zh": "他暗示我，他更想私下谈。",
+        "source": "daily_c1_20261129"
+      }
+    ],
+    "a avea la îndemână": [
+      {
+        "ro": "Când suni, să ai la îndemână numărul comenzii.",
+        "zh": "打电话时，把订单号放在手边。",
+        "source": "daily_c1_20261129"
+      }
+    ],
+    "a nuanța o afirmație": [
+      {
+        "ro": "Aș vrea să nuanțez afirmația de mai devreme: în weekend chiar avem nevoie de ajutor.",
+        "zh": "我想把刚才的话说得准确一点：周末我们确实需要帮忙。",
+        "source": "daily_c1_20261129"
+      }
+    ],
+    "a face o distincție între": [
+      {
+        "ro": "Cred că trebuie să facem o distincție între ce e urgent și ce poate aștepta.",
+        "zh": "我觉得要分清什么必须马上处理，什么可以等一等。",
+        "source": "daily_c1_20261129"
+      }
+    ],
+    "a cântări argumentele": [
+      {
+        "ro": "Hai să cântărim argumentele înainte să hotărâm dacă ne mutăm.",
+        "zh": "决定搬不搬之前，我们先权衡一下各方面的理由吧。",
+        "source": "daily_c1_20261129"
+      }
+    ],
+    "a pune lucrurile în perspectivă": [
+      {
+        "ro": "Discuția cu ea m-a ajutat să pun lucrurile în perspectivă și să nu mă mai îngrijorez atât.",
+        "zh": "跟她聊过之后，我能更客观地看待这件事，也没那么担心了。",
+        "source": "daily_c1_20261129"
+      }
+    ],
+    "a privi cu rezerve": [
+      {
+        "ro": "Privesc cu rezerve promisiunea că vom primi banii chiar săptămâna asta.",
+        "zh": "对这周就能拿到钱的承诺，我还是持保留态度。",
+        "source": "daily_c1_20261129"
+      }
+    ],
+    "a da impresia că": [
+      {
+        "ro": "Faptul că nu a răspuns mi-a dat impresia că nu vrea să vină.",
+        "zh": "他没回消息，给我的感觉是他不想来。",
+        "source": "daily_c1_20261129"
+      }
+    ],
+    "a da de gândit": [
+      {
+        "ro": "Prețul neobișnuit de mic mi-a dat de gândit.",
+        "zh": "价格低得不寻常，让我心里有点打鼓。",
+        "source": "daily_c1_20261129"
+      }
+    ],
+    "a bate apropouri": [
+      {
+        "ro": "În loc să-mi spui direct ce te deranjează, îmi bați apropouri de o săptămână.",
+        "zh": "你不直接跟我说哪里不满意，已经拐弯抹角暗示我一个星期了。",
+        "source": "daily_c1_20261129"
+      }
+    ],
+    "a vorbi pe ocolite": [
+      {
+        "ro": "Nu mai vorbi pe ocolite și spune-mi ce s-a întâmplat.",
+        "zh": "别再绕弯子了，告诉我发生了什么吧。",
+        "source": "daily_c1_20261129"
+      }
+    ],
+    "a lua vorbele cuiva de bune": [
+      {
+        "ro": "Am luat de bune vorbele lui și am plătit înainte să văd produsul.",
+        "zh": "我信了他的话，还没看见商品就先付了钱。",
+        "source": "daily_c1_20261129"
+      }
+    ],
+    "din câte îmi dau seama": [
+      {
+        "ro": "Din câte îmi dau seama, coletul nici măcar n-a plecat din depozit.",
+        "zh": "据我判断，包裹可能连仓库都还没出。",
+        "source": "daily_c1_20261129"
+      }
+    ],
+    "dacă stau bine să mă gândesc": [
+      {
+        "ro": "Dacă stau bine să mă gândesc, ne-am întâlnit prima dată la Cluj, nu la București.",
+        "zh": "仔细一想，我们第一次见面是在克卢日，不是在布加勒斯特。",
+        "source": "daily_c1_20261129"
+      }
+    ],
+    "în măsura în care": [
+      {
+        "ro": "Te ajut în măsura în care îmi permite programul.",
+        "zh": "只要日程允许，我会尽量帮你。",
+        "source": "daily_c1_20261129"
+      }
+    ],
+    "ceea ce nu înseamnă că": [
+      {
+        "ro": "Sunt de acord să amânăm, ceea ce nu înseamnă că problema s-a rezolvat.",
+        "zh": "我同意延期，但这不代表问题已经解决了。",
+        "source": "daily_c1_20261129"
+      }
+    ],
+    "nu aș merge până acolo încât să": [
+      {
+        "ro": "A fost neplăcut, dar nu aș merge până acolo încât să spun că ne-au mințit.",
+        "zh": "这事确实令人不快，但我还不至于说他们骗了我们。",
+        "source": "daily_c1_20261129"
+      }
+    ],
+    "a se simți luat în serios": [
+      {
+        "ro": "M-am simțit luată în serios abia după ce mi-a cerut să-i explic problema.",
+        "zh": "直到他请我解释具体问题，我才觉得他认真对待了我的意见。",
+        "source": "daily_c1_20261129"
+      }
+    ],
+    "a lua ceva personal": [
+      {
+        "ro": "Nu lua personal faptul că nu ți-a răspuns imediat.",
+        "zh": "他没马上回复，你别觉得是在针对你。",
+        "source": "daily_c1_20261129"
+      }
+    ],
+    "a lua ceva în nume de rău": [
+      {
+        "ro": "Sper să nu-mi iei în nume de rău că ți-am spus ce cred.",
+        "zh": "我希望你别介意我把真实想法告诉你。",
+        "source": "daily_c1_20261129"
+      }
+    ],
+    "a pune la suflet": [
+      {
+        "ro": "Știu că te-a supărat ce a zis, dar încearcă să nu pui la suflet.",
+        "zh": "我知道他说的话让你不高兴了，但尽量别往心里去。",
+        "source": "daily_c1_20261129"
+      }
+    ],
+    "a-și vărsa nervii pe cineva": [
+      {
+        "ro": "Am avut o zi grea, dar asta nu-mi dă dreptul să-mi vărs nervii pe tine.",
+        "zh": "我今天过得很糟，但这也不能成为我拿你撒气的理由。",
+        "source": "daily_c1_20261129"
+      }
+    ],
+    "a ridica tonul": [
+      {
+        "ro": "Poți să-mi spui ce te deranjează fără să ridici tonul.",
+        "zh": "你可以告诉我哪里让你不舒服，不用提高嗓门。",
+        "source": "daily_c1_20261129"
+      }
+    ],
+    "a dezamorsa tensiunea": [
+      {
+        "ro": "Am făcut o glumă ca să dezamorsez tensiunea dintre noi.",
+        "zh": "我开了个玩笑，想缓和一下我们之间的紧张气氛。",
+        "source": "daily_c1_20261129"
+      }
+    ],
+    "a găsi un teren comun": [
+      {
+        "ro": "Deși avem păreri diferite, cred că putem găsi un teren comun.",
+        "zh": "虽然我们意见不同，但我觉得还是能找到共同点。",
+        "source": "daily_c1_20261129"
+      }
+    ],
+    "a face un pas înapoi": [
+      {
+        "ro": "Hai să facem un pas înapoi și să vedem de la ce a pornit discuția.",
+        "zh": "我们先退一步，看看这场争论是怎么开始的。",
+        "source": "daily_c1_20261129"
+      }
+    ],
+    "a fi prins la mijloc": [
+      {
+        "ro": "Mă simt prinsă la mijloc când vă certați și amândoi îmi cereți să vă dau dreptate.",
+        "zh": "你们一吵架就都让我站在自己这边，我夹在中间很为难。",
+        "source": "daily_c1_20261129"
+      }
+    ],
+    "a pune o vorbă bună": [
+      {
+        "ro": "Poți pune o vorbă bună pentru mine la noul tău șef?",
+        "zh": "你能在新老板面前替我说句好话吗？",
+        "source": "daily_c1_20261129"
+      }
+    ],
+    "a-și asuma partea de vină": [
+      {
+        "ro": "Îmi asum partea mea de vină pentru cum a decurs discuția.",
+        "zh": "这次谈话闹成这样，我承认我也有责任。",
+        "source": "daily_c1_20261129"
+      }
+    ],
+    "a pune limite": [
+      {
+        "ro": "Încerc să pun limite și să nu mai răspund la mesaje de serviciu seara.",
+        "zh": "我在试着给自己设好界限，晚上也不再回复工作消息。",
+        "source": "daily_c1_20261129"
+      }
+    ],
+    "a trece cu vederea": [
+      {
+        "ro": "Pot trece cu vederea o întârziere, dar te rog să mă anunți data viitoare.",
+        "zh": "迟到一次我可以不计较，但下次请提前告诉我。",
+        "source": "daily_c1_20261129"
+      }
+    ],
+    "a nu-și găsi cuvintele": [
+      {
+        "ro": "Când mi-a spus vestea, nu mi-am găsit cuvintele.",
+        "zh": "听到那个消息时，我一时不知道说什么好。",
+        "source": "daily_c1_20261129"
+      }
+    ],
+    "a fi pe măsura așteptărilor": [
+      {
+        "ro": "Apartamentul a fost pe măsura așteptărilor, dar zona s-a dovedit mai zgomotoasă decât credeam.",
+        "zh": "公寓本身符合预期，不过那一带比我们想的吵。",
+        "source": "daily_c1_20261129"
+      }
+    ],
+    "a lăsa de dorit": [
+      {
+        "ro": "Mâncarea a fost bună, dar serviciul a lăsat de dorit.",
+        "zh": "菜不错，服务却不尽如人意。",
+        "source": "daily_c1_20261129"
+      }
+    ],
+    "a face diferența": [
+      {
+        "ro": "Un mesaj trimis la timp poate face diferența când cineva așteaptă o veste importantă.",
+        "zh": "有人在等重要消息时，及时发条消息就可能很有用。",
+        "source": "daily_c1_20261129"
+      }
+    ],
+    "a avea de câștigat": [
+      {
+        "ro": "Cu toții avem de câștigat dacă stabilim regulile de la început.",
+        "zh": "如果一开始就把规矩定好，对大家都有好处。",
+        "source": "daily_c1_20261129"
+      }
+    ],
+    "a trage o concluzie pripită": [
+      {
+        "ro": "Nu vreau să trag o concluzie pripită după o singură discuție.",
+        "zh": "我不想只谈了一次就草率下结论。",
+        "source": "daily_c1_20261129"
+      }
+    ],
+    "a pune în balanță": [
+      {
+        "ro": "Înainte să accept oferta, vreau să pun în balanță salariul și timpul pierdut pe drum.",
+        "zh": "接受录用之前，我想权衡一下工资和通勤耗掉的时间。",
+        "source": "daily_c1_20261129"
+      }
+    ],
+    "a înclina balanța": [
+      {
+        "ro": "Faptul că puteam lucra de acasă a înclinat balanța în favoarea celei de-a doua oferte.",
+        "zh": "可以在家办公这一点，让我更倾向于第二份录用通知。",
+        "source": "daily_c1_20261129"
+      }
+    ],
+    "a fi în cumpănă": [
+      {
+        "ro": "Sunt încă în cumpănă: să repar mașina veche sau să cumpăr alta?",
+        "zh": "我还在犹豫：是修旧车，还是换一辆？",
+        "source": "daily_c1_20261129"
+      }
+    ],
+    "a face un compromis": [
+      {
+        "ro": "Am făcut un compromis: am ales un apartament mai mic, dar aproape de metrou.",
+        "zh": "我们作了个折中：选了套小一点但离地铁近的公寓。",
+        "source": "daily_c1_20261129"
+      }
+    ],
+    "a se mulțumi cu": [
+      {
+        "ro": "Deocamdată mă mulțumesc cu un telefon mai vechi, cât timp încă merge.",
+        "zh": "只要还能用，我暂时就先用旧手机将就一下。",
+        "source": "daily_c1_20261129"
+      }
+    ],
+    "a lua lucrurile ca atare": [
+      {
+        "ro": "Am învățat să iau lucrurile ca atare când nu depind de mine.",
+        "zh": "遇到自己无法左右的事，我学会了接受现实。",
+        "source": "daily_c1_20261129"
+      }
+    ],
+    "a se dovedi util": [
+      {
+        "ro": "Copia buletinului s-a dovedit utilă când am ajuns la ghișeu.",
+        "zh": "到了办事窗口，身份证复印件果然派上了用场。",
+        "source": "daily_c1_20261129"
+      }
+    ],
+    "a avea ultimul cuvânt": [
+      {
+        "ro": "Putem să ne spunem părerea, dar proprietarul are ultimul cuvânt.",
+        "zh": "我们可以发表意见，但最终还是房东说了算。",
+        "source": "daily_c1_20261129"
+      }
+    ],
+    "a rămâne cu impresia că": [
+      {
+        "ro": "După întâlnire, am rămas cu impresia că nu stabiliserăm nimic concret.",
+        "zh": "会后我总觉得，我们什么具体的事都还没定下来。",
+        "source": "daily_c1_20261129"
+      }
+    ],
+    "a ieși în câștig": [
+      {
+        "ro": "Chiar dacă lipsim câteva luni, tot ieșim în câștig cu abonamentul anual.",
+        "zh": "如果买年卡，即使有几个月不去，算下来也划得来。",
+        "source": "daily_c1_20261129"
+      }
+    ],
+    "a semnala o neregulă": [
+      {
+        "ro": "Un vecin a semnalat o neregulă la contorul de apă.",
+        "zh": "有邻居反映水表有异常。",
+        "source": "daily_c1_20261129"
+      }
+    ],
+    "a solicita o rambursare": [
+      {
+        "ro": "Am solicitat o rambursare pentru biletul cumpărat din greșeală.",
+        "zh": "我为误买的那张票申请了退款。",
+        "source": "daily_c1_20261129"
+      }
+    ],
+    "a obține o confirmare": [
+      {
+        "ro": "N-am rezervat nimic până n-am obținut o confirmare în scris.",
+        "zh": "收到书面确认以前，我什么都没预订。",
+        "source": "daily_c1_20261129"
+      }
+    ],
+    "a face o sesizare": [
+      {
+        "ro": "Am făcut o sesizare la primărie în legătură cu iluminatul de pe stradă.",
+        "zh": "我向市政府反映了街道路灯的问题。",
+        "source": "daily_c1_20261129"
+      }
+    ],
+    "a lăsa un mesaj vocal": [
+      {
+        "ro": "Dacă nu răspund, lasă-mi un mesaj vocal și te sun eu mai târziu.",
+        "zh": "如果我没接，给我留条语音，我晚点回你电话。",
+        "source": "daily_c1_20261129"
+      }
+    ],
+    "a reveni cu detalii": [
+      {
+        "ro": "Revin mâine cu detalii despre locul întâlnirii.",
+        "zh": "我明天再把见面地点的具体信息告诉你。",
+        "source": "daily_c1_20261129"
+      }
+    ],
+    "a rămâne în așteptare": [
+      {
+        "ro": "Am rămas în așteptare aproape zece minute până mi-a răspuns cineva.",
+        "zh": "我等了将近十分钟才有人接听。",
+        "source": "daily_c1_20261129"
+      }
+    ],
+    "a merge pe mâna cuiva": [
+      {
+        "ro": "Nu cunosc zona, așa că merg pe mâna ta când alegem restaurantul.",
+        "zh": "我不熟悉这一带，所以选餐厅时听你的。",
+        "source": "daily_c1_20261129"
+      }
+    ],
+    "a pune mâna pe": [
+      {
+        "ro": "În sfârșit am pus mâna pe un exemplar al cărții.",
+        "zh": "我终于弄到那本书了。",
+        "source": "daily_c1_20261129"
+      }
+    ],
+    "a lăsa o portiță deschisă": [
+      {
+        "ro": "N-am acceptat propunerea, dar am lăsat o portiță deschisă pentru o colaborare pe viitor.",
+        "zh": "我没接受这个提议，但给以后合作留了余地。",
+        "source": "daily_c1_20261129"
+      }
+    ],
+    "a da înapoi": [
+      {
+        "ro": "Era hotărât să discute cu proprietarul, dar a dat înapoi în ultimul moment.",
+        "zh": "他本来下定决心要和房东谈，临到最后却打了退堂鼓。",
+        "source": "daily_c1_20261129"
+      }
+    ],
+    "a trage linie": [
+      {
+        "ro": "Când trag linie, cred că mutarea ne-a prins bine.",
+        "zh": "总体算下来，我觉得这次搬家对我们有好处。",
+        "source": "daily_c1_20261129"
+      }
+    ],
+    "a ține piept presiunii": [
+      {
+        "ro": "La început i-a fost greu să țină piept presiunii de la noul loc de muncă.",
+        "zh": "刚开始，他很难顶住新工作的压力。",
+        "source": "daily_c1_20261129"
+      }
+    ],
+    "a ceda la insistențele cuiva": [
+      {
+        "ro": "Până la urmă am cedat la insistențele copiilor și am mai rămas o oră în parc.",
+        "zh": "最后实在拗不过孩子们，我们就在公园多待了一小时。",
+        "source": "daily_c1_20261129"
+      }
+    ],
+    "a lăsa lucrurile să se așeze": [
+      {
+        "ro": "Mai bine lăsăm lucrurile să se așeze și vorbim mâine.",
+        "zh": "让事情先缓一缓，我们明天再谈吧。",
+        "source": "daily_c1_20261129"
+      }
+    ],
+    "a o lua de la capăt": [
+      {
+        "ro": "Am completat greșit formularul și a trebuit s-o iau de la capăt.",
+        "zh": "我把表格填错了，只好从头再来。",
+        "source": "daily_c1_20261129"
+      }
+    ],
+    "a nu vedea rostul": [
+      {
+        "ro": "Nu văd rostul să mergem amândoi până acolo pentru o singură semnătură.",
+        "zh": "就签个字，我看没必要我们俩都跑一趟。",
+        "source": "daily_c1_20261129"
+      }
+    ],
+    "a scăpa de sub control": [
+      {
+        "ro": "Ne-am dat seama prea târziu că situația scăpase de sub control.",
+        "zh": "我们意识到局面已经失控时，已经太晚了。",
+        "source": "daily_c1_20261129"
+      }
+    ],
+    "a face abstracție de": [
+      {
+        "ro": "Dacă facem abstracție de preț, apartamentul e exact ce căutam.",
+        "zh": "先不考虑价格，这套公寓正是我们要找的。",
+        "source": "daily_c1_20261129"
+      }
+    ],
+    "a lua": [
+      {
+        "ro": "Dacă autobuzul întârzie din nou, luăm în calcul să mergem pe jos.",
+        "zh": "如果公交车又晚点，我们就考虑走过去。",
+        "source": "daily_usage_20261129"
+      }
+    ],
+    "a face": [
+      {
+        "ro": "La început îmi era greu să fac față ritmului de la serviciu.",
+        "zh": "刚开始，我很难跟上工作的节奏。",
+        "source": "daily_usage_20261129"
+      }
+    ],
+    "a da": [
+      {
+        "ro": "Am dat peste o fotografie veche în timp ce căutam contractul.",
+        "zh": "我找合同时偶然翻到了一张老照片。",
+        "source": "daily_usage_20261129"
+      }
+    ],
+    "a pune": [
+      {
+        "ro": "Nu pun la îndoială ce spui, dar aș vrea să văd și documentele.",
+        "zh": "我并没有怀疑你说的话，不过也想看一下材料。",
+        "source": "daily_usage_20261129"
+      }
+    ],
+    "a ține": [
+      {
+        "ro": "Nu ține de mine când se aprobă cererea.",
+        "zh": "申请什么时候批准，这不由我决定。",
+        "source": "daily_usage_20261129"
+      }
+    ],
+    "a trage": [
+      {
+        "ro": "Mi se pare că trag de timp în loc să ne dea un răspuns clar.",
+        "zh": "我觉得他们在拖时间，不肯给我们一个明确答复。",
+        "source": "daily_usage_20261129"
+      }
+    ],
+    "a lăsa": [
+      {
+        "ro": "Putem lăsa discuția asta pe mai târziu? Acum trebuie să plec.",
+        "zh": "这事我们能晚点再谈吗？我现在得走了。",
+        "source": "daily_usage_20261129"
+      }
+    ],
+    "a trece": [
+      {
+        "ro": "Trec pe la tine după serviciu să-ți las cheile.",
+        "zh": "下班后我顺路去你那里，把钥匙留给你。",
+        "source": "daily_usage_20261129"
+      }
+    ],
+    "a duce": [
+      {
+        "ro": "Îl duc pe cel mic la școală și apoi vin direct la birou.",
+        "zh": "我先送孩子去学校，然后直接来办公室。",
+        "source": "daily_usage_20261129"
+      }
+    ],
+    "a veni": [
+      {
+        "ro": "Mi-a venit o idee în timp ce veneam spre casă.",
+        "zh": "我在回家的路上想到了一个点子。",
+        "source": "daily_usage_20261129"
+      }
+    ],
+    "a reveni": [
+      {
+        "ro": "Revin cu un răspuns până joi, după ce verific toate datele.",
+        "zh": "我核对完资料后，最迟周四给你答复。",
+        "source": "daily_usage_20261129"
+      }
+    ],
+    "a apuca": [
+      {
+        "ro": "N-am apucat să citesc mesajul înainte să înceapă ședința.",
+        "zh": "开会前我没来得及看消息。",
+        "source": "daily_usage_20261129"
+      }
+    ],
+    "a prinde": [
+      {
+        "ro": "Mai avem cinci minute. Dacă ne grăbim, prindem trenul.",
+        "zh": "还有五分钟，我们快一点就能赶上火车。",
+        "source": "daily_usage_20261129"
+      }
+    ],
+    "a scăpa": [
+      {
+        "ro": "Mi-a scăpat un detaliu important când am citit contractul prima dată.",
+        "zh": "我第一次看合同时漏掉了一个重要细节。",
+        "source": "daily_usage_20261129"
+      }
+    ],
+    "a se descurca": [
+      {
+        "ro": "Mă descurc cu formularul, dar nu știu unde trebuie să-l trimit.",
+        "zh": "表格我会填，但我不知道该发到哪里。",
+        "source": "daily_usage_20261129"
+      }
+    ],
+    "a se potrivi": [
+      {
+        "ro": "Cămașa asta se potrivește cu pantalonii pe care i-ai ales.",
+        "zh": "这件衬衫和你选的裤子很搭。",
+        "source": "daily_usage_20261129"
+      }
+    ],
+    "a se obișnui": [
+      {
+        "ro": "Încă nu m-am obișnuit cu zgomotul din noul apartament.",
+        "zh": "我还没习惯新公寓里的噪音。",
+        "source": "daily_usage_20261129"
+      }
+    ],
+    "a se întâmpla": [
+      {
+        "ro": "S-a întâmplat să fiu prin zonă, așa că am trecut pe la tine.",
+        "zh": "我碰巧在附近，就顺路来找你了。",
+        "source": "daily_usage_20261129"
+      }
+    ],
+    "a părea": [
+      {
+        "ro": "Mi se pare că varianta asta e mai simplă, dar putem să le încercăm pe amândouă.",
+        "zh": "我感觉这个办法更简单些，不过两个都可以试试。",
+        "source": "daily_usage_20261129"
+      }
+    ],
+    "a conta": [
+      {
+        "ro": "Pentru mine contează să știm din timp pe cine putem conta.",
+        "zh": "对我来说，早点知道能指望谁很重要。",
+        "source": "daily_usage_20261129"
+      }
+    ],
+    "a rata": [
+      {
+        "ro": "Am ratat programarea fiindcă am încurcat zilele.",
+        "zh": "我把日子记混了，错过了预约。",
+        "source": "daily_usage_20261129"
+      }
+    ],
+    "a suporta": [
+      {
+        "ro": "Firma suportă cheltuielile de transport, dar cazarea o plătim noi.",
+        "zh": "公司承担交通费，住宿由我们自己付。",
+        "source": "daily_usage_20261129"
+      }
+    ],
+    "a împrumuta": [
+      {
+        "ro": "Îmi împrumuți pixul? Trebuie doar să semnez aici.",
+        "zh": "能借我一下你的笔吗？我只要在这儿签个字。",
+        "source": "daily_usage_20261129"
+      }
+    ],
+    "a împărți": [
+      {
+        "ro": "Împărțim nota sau plătește fiecare ce a comandat?",
+        "zh": "我们平摊，还是各付各点的东西？",
+        "source": "daily_usage_20261129"
+      }
+    ],
+    "a cheltui": [
+      {
+        "ro": "În ultima vreme am cheltuit prea mult pe mâncare comandată.",
+        "zh": "最近我点外卖花了太多钱。",
+        "source": "daily_usage_20261129"
+      }
+    ],
+    "a economisi": [
+      {
+        "ro": "Dacă ne facem cumpărăturile după o listă, economisim și bani, și timp.",
+        "zh": "照着清单买东西，既省钱又省时间。",
+        "source": "daily_usage_20261129"
+      }
+    ],
+    "a încerca": [
+      {
+        "ro": "Încerc să rezolv singur problema, iar dacă nu reușesc, te sun.",
+        "zh": "我先试着自己处理，实在解决不了再给你打电话。",
+        "source": "daily_usage_20261129"
+      }
+    ],
+    "a păstra": [
+      {
+        "ro": "Păstrează bonul, în caz că trebuie să schimbi produsul.",
+        "zh": "把小票留好，万一你要换货呢。",
+        "source": "daily_usage_20261129"
+      }
+    ],
+    "a rămâne": [
+      {
+        "ro": "Rămâne să stabilim cine ridică pachetul mâine.",
+        "zh": "接下来还得定一下明天谁去取包裹。",
+        "source": "daily_usage_20261129"
+      }
+    ],
+    "a merge": [
+      {
+        "ro": "Nu-mi merge internetul, așa că te sun în loc să intru pe video.",
+        "zh": "我网用不了，所以改成给你打电话，不开视频了。",
+        "source": "daily_usage_20261129"
+      }
+    ],
+    "a depinde": [
+      {
+        "ro": "Depinde de trafic. Dacă e liber, ajung în douăzeci de minute.",
+        "zh": "得看路况。路上不堵的话，我二十分钟就到。",
+        "source": "daily_usage_20261129"
+      }
+    ],
+    "a lipsi": [
+      {
+        "ro": "Îmi lipsește o semnătură, așa că nu pot depune cererea azi.",
+        "zh": "我还缺一个签名，所以今天没法交申请。",
+        "source": "daily_usage_20261129"
+      }
+    ],
+    "a căuta": [
+      {
+        "ro": "Te-a căutat cineva cât erai în pauză, dar n-a lăsat niciun număr.",
+        "zh": "你休息的时候有人找你，但没有留下号码。",
+        "source": "daily_usage_20261129"
+      }
+    ],
+    "a găsi": [
+      {
+        "ro": "N-am găsit locuri libere, dar am găsit o altă sală în apropiere.",
+        "zh": "我没找到空位，但在附近找到了另一间场地。",
+        "source": "daily_usage_20261129"
+      }
+    ],
+    "a conveni": [
+      {
+        "ro": "Am convenit să ne vedem joi, dacă îți convine și ție ora șase.",
+        "zh": "我们商量好周四见，如果你六点也方便的话。",
+        "source": "daily_usage_20261129"
+      }
+    ],
+    "a cere": [
+      {
+        "ro": "I-am cerut proprietarului să-mi trimită contractul înainte de întâlnire.",
+        "zh": "我请房东在见面前把合同发给我。",
+        "source": "daily_usage_20261129"
+      }
+    ],
+    "a oferi": [
+      {
+        "ro": "O colegă s-a oferit să mă ajute cu mutarea.",
+        "zh": "一位同事主动说可以帮我搬家。",
+        "source": "daily_usage_20261129"
+      }
+    ],
+    "a primi": [
+      {
+        "ro": "Am primit un răspuns, dar încă nu știu când ajunge coletul.",
+        "zh": "我收到回复了，但还不知道包裹什么时候到。",
+        "source": "daily_usage_20261129"
+      }
+    ],
+    "a însemna": [
+      {
+        "ro": "Faptul că ai venit înseamnă mult pentru mine.",
+        "zh": "你能来，对我来说意义很大。",
+        "source": "daily_usage_20261129"
+      }
+    ],
+    "a reuși": [
+      {
+        "ro": "Ai reușit să dai de administrator sau mai încercăm mâine?",
+        "zh": "你联系上物业管理员了吗？还是我们明天再试？",
+        "source": "daily_usage_20261129"
       }
     ]
   }

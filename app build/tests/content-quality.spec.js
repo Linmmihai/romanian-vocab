@@ -12,7 +12,7 @@ test('trusted content scope persists and keeps progressed pending words', async 
 
   const scope = page.locator('#learning-content-scope-select');
   await expect(scope).toHaveValue('all');
-  await expect(page.locator('#learning-content-scope-summary')).toContainText('已核对 153/1789 个');
+  await expect(page.locator('#learning-content-scope-summary')).toContainText('已核对 157/1789 个');
 
   const result = await page.evaluate(async () => {
     const pending = W.find(word =>
@@ -76,5 +76,5 @@ test('quiz and study use one trusted-word predicate', async ({ page }) => {
     trustedTotal: W.filter(isTrustedWord).length,
     trustedCore: W.filter(word => word.learning_track === 'news_core' && word.content_status === 'active' && isTrustedWord(word)).length
   }));
-  expect(result).toEqual({ samePredicate: true, trustedTotal: 283, trustedCore: 153 });
+  expect(result).toEqual({ samePredicate: true, trustedTotal: 430, trustedCore: 157 });
 });

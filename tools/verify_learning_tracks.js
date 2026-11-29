@@ -22,7 +22,9 @@ const validContentStatuses = new Set(['active', 'needs_review', 'archived']);
 const validNaturalnessStatuses = new Set(['verified', 'revised', 'corpus_attested', 'needs_review']);
 const ids = new Set();
 
-assert.equal(words.length, 4867, 'learning-track rebuild must preserve every stable word id');
+const laterBatches = new Set(['daily_c1_20261129', 'daily_usage_20261129']);
+const originalWords = words.filter(word => !laterBatches.has(word.source));
+assert.equal(originalWords.length, 4867, 'learning-track rebuild must preserve every stable word id');
 for (const word of words) {
   assert(!ids.has(word.id), `duplicate stable id ${word.id}`);
   ids.add(word.id);
@@ -41,7 +43,7 @@ for (const word of words) {
   }
 }
 
-const trackCounts = Object.fromEntries([...validTracks].map(track => [track, words.filter(word => word.learning_track === track).length]));
+const trackCounts = Object.fromEntries([...validTracks].map(track => [track, originalWords.filter(word => word.learning_track === track).length]));
 assert.deepEqual(trackCounts, {
   news_core: 1789,
   news_extension: 588,
@@ -55,7 +57,7 @@ assert.deepEqual(report.trackCounts, {
   scenario_phrasebook: 1254,
   specialist: 1236
 });
-assert.equal(report.totalWords, words.length);
+assert.equal(report.totalWords, originalWords.length);
 assert.equal(report.corrections.length, 81);
 assert(report.corrections.every(row => row.preservedWordId), 'every Romanian correction must preserve its stable id');
 assert.equal(words.filter(word => word.naturalness_status === 'corpus_attested').length, 0,

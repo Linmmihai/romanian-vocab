@@ -48,7 +48,8 @@
     return lower(
       quality?.[key] ||
       word?.[`${key}_status`] ||
-      word?.[`${key}Status`]
+      word?.[`${key}Status`] ||
+      (key === 'stress' ? word?.grammar_data?.stress_status : '')
     );
   }
 
@@ -70,6 +71,7 @@
 
   function statusDescriptor(rawStatus, hasContent, options = {}) {
     const status = lower(rawStatus);
+    if (status === 'partial') return { status: 'pending', label: '部分待核对', recordedStatus: status };
     if (!hasContent) return { status: 'missing', label: '缺少内容', recordedStatus: status };
     if (VERIFIED_STATUSES.has(status)) {
       return {

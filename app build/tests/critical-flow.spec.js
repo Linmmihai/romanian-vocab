@@ -8,6 +8,46 @@ async function enterOfflineApp(page) {
   await expect(page.locator('#fc-zh')).not.toHaveText('');
 }
 
+test('日常进阶表达可分组浏览，词条显示用法和已核对的重音', async ({ page }) => {
+  await enterOfflineApp(page);
+  await page.locator('.nav-tab[data-page="list"]').click();
+  const focus = page.locator('#list-focus-filter');
+  await focus.selectOption('daily');
+  await expect(page.locator('#list-summary')).toContainText('找到 153 个');
+  await focus.selectOption('常用动词与搭配');
+  await expect(page.locator('#list-summary')).toContainText('找到 43 个');
+  const borrow = page.locator('.word-row').filter({
+    has: page.locator('.word-ro', { hasText: /^a împrumuta$/ })
+  });
+  await borrow.getByRole('button', { name: '详情' }).click();
+  await expect(page.locator('#word-detail-body')).toContainText('向某人借');
+  await expect(page.locator('#word-detail-body')).toContainText('Îmi împrumuți pixul?');
+  await page.locator('#word-detail-modal .modal-close').click();
+  await focus.selectOption('人际与情绪');
+  await expect(page.locator('#list-summary')).toContainText('找到 15 个');
+  await page.locator('#search-input').fill('a pune la suflet');
+  await expect(page.locator('.word-row')).toHaveCount(1);
+  await page.locator('.word-row').getByRole('button', { name: '详情' }).click();
+  const detail = page.locator('#word-detail-body');
+  await expect(detail).toContainText('C1 · 人际与情绪');
+  await expect(detail).toContainText('尽量别往心里去');
+  await expect(detail).toContainText('Nu pune la suflet.');
+  await expect(detail.locator('.stress-mark')).toHaveText(['u', 'u']);
+  const stressQuizValues = await page.evaluate(() => [
+    getVerifiedStressValue(getWordByRo('diplomă')),
+    getVerifiedStressValue(getWordByRo('SMS')),
+    getVerifiedStressValue(getWordByRo('a pune la suflet')),
+    getVerifiedStressValue({ ro: 'artă Bauhaus', ipa: 'Artă bauhaus', stress_status: 'partial' })
+  ]);
+  expect(stressQuizValues).toEqual(['dIplomă', null, null, null]);
+  const adjacentVowels = await page.evaluate(() => {
+    qExerciseMode = 'stress';
+    const { answer, options } = buildExercisePool().find(item => item.word.ro === 'caiet');
+    return { answer, options };
+  });
+  expect(adjacentVowels).toEqual({ answer: 'caiEt', options: ['cAiet', 'caIet', 'caiEt'] });
+});
+
 test('offline study answer persists and advances the fixed daily goal', async ({ page }) => {
   const pageErrors = [];
   page.on('pageerror', error => pageErrors.push(error.message));

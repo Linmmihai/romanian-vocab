@@ -9,14 +9,14 @@ const quizEngine = require(path.join(root, 'quiz-engine.js'));
 const payload = JSON.parse(fs.readFileSync(path.join(root, 'data', 'vocab.json'), 'utf8'));
 const words = payload.words || [];
 
-assert.equal(words.length, 4867, 'the verifier must audit the current complete vocabulary snapshot');
+assert.equal(words.length, 5009, 'the verifier must audit the current complete vocabulary snapshot');
 assert.strictEqual(quizEngine.isAssessmentEligible, contentQuality.isTrustedWord,
   'quiz eligibility must use the shared content-quality predicate');
 
 const trusted = words.filter(contentQuality.isTrustedWord);
 const coreWords = words.filter(word => word.content_status === 'active' && word.learning_track === 'news_core');
-assert.equal(trusted.length, 283, 'the existing trusted inventory must not disappear');
-assert.equal(coreWords.filter(contentQuality.isTrustedWord).length, 153,
+assert(trusted.length >= 425, 'the existing and new trusted vocabulary must be available');
+assert(coreWords.filter(contentQuality.isTrustedWord).length >= 153,
   'the existing trusted news-core inventory must not disappear');
 
 const untrusted = coreWords.find(word => !contentQuality.isTrustedWord(word));

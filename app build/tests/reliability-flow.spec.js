@@ -215,7 +215,7 @@ test('temporary server errors fall back to cached vocabulary without poisoning i
     return { status: response.status, words: (await response.json()).words.length };
   });
   expect(pwaServer.state.failures).toBeGreaterThan(0);
-  expect(response).toEqual({ status: 200, words: 4867 });
+  expect(response).toEqual({ status: 200, words: 5009 });
 });
 });
 

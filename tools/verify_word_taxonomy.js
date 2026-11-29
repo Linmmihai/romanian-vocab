@@ -10,7 +10,23 @@ const examplePayload = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'da
 const words = Array.isArray(vocabPayload) ? vocabPayload : (vocabPayload.words || []);
 const examples = examplePayload.examples || examplePayload;
 
-assert.equal(words.length, 4867, 'offline bundle must match the curated cloud vocabulary count');
+const newWords = words.filter(word => word.source === 'daily_c1_20261129');
+const commonVerbs = words.filter(word => word.source === 'daily_usage_20261129');
+const dailyFocus = words.filter(word => word.grammar_data?.study_group);
+const usageFocus = dailyFocus.filter(word => word.grammar_data.study_group === '常用动词与搭配');
+assert.equal(words.length - newWords.length - commonVerbs.length, 4867, 'retain the original vocabulary');
+assert.equal(newWords.length, 102, 'the expansion must include every new expression');
+assert.equal(commonVerbs.length, 40, 'include all new common verbs');
+assert.equal(usageFocus.length, 43, 'include revised verbs in the common-verb group');
+assert(usageFocus.every(word => word.unit_type === 'word' && word.part_of_speech === 'verb'));
+assert.equal(dailyFocus.length - usageFocus.length, 110, 'retain the prior expression groups');
+assert.equal(dailyFocus.filter(word => word.grammar_data.study_level === 'B2').length, 88);
+assert.equal(dailyFocus.filter(word => word.grammar_data.study_level === 'C1').length, 65);
+for (const word of dailyFocus) {
+  assert.equal(word.stress_status, 'verified', `missing stress evidence for ${word.ro}`);
+  assert(word.grammar_data.usage_note, `missing usage note for ${word.ro}`);
+  assert(taxonomy.wordMatchesLearningCollection(word, 'scenario_phrasebook'), `missing from the scenario phrasebook: ${word.ro}`);
+}
 assert.equal(Object.keys(examples).length, words.length, 'every bundled word needs one complete example group');
 
 const topicValues = new Set(taxonomy.TOPICS.map(item => item.value));

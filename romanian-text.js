@@ -52,9 +52,15 @@
 
   function getStressDisplay(word) {
     const manual = String(word?.ipa || '').trim();
+    const status = word?.stress_status || word?.grammar_data?.stress_status;
+    if (status) {
+      const note = status === 'partial' ? '部分重音待核对'
+        : status === 'needs_review' ? '重音待核对' : '';
+      return { text: manual || lowerRo(word?.ro || ''), auto: false, note };
+    }
     return manual
-      ? { text: manual, auto: false }
-      : { text: autoStressWord(word?.ro || ''), auto: true };
+      ? { text: manual, auto: false, note: '' }
+      : { text: autoStressWord(word?.ro || ''), auto: true, note: '自动重音待校对' };
   }
 
   function normalizeStressText(value) {
@@ -65,21 +71,17 @@
     return String(value || '').toLocaleLowerCase('ro');
   }
 
-  function underlineTokenByUppercase(token) {
-    const chars = [...token];
-    const upperIndexes = chars
-      .map((char, index) => (/[A-ZĂÂÎȘȚ]/.test(char) ? index : -1))
-      .filter(index => index >= 0);
-    if (!upperIndexes.length) return escapeHtml(lowerRo(token));
-
-    const start = upperIndexes[0];
-    const end = upperIndexes[upperIndexes.length - 1] + 1;
-    return `${escapeHtml(lowerRo(chars.slice(0, start).join('')))}<span class="stress-mark">${escapeHtml(lowerRo(chars.slice(start, end).join('')))}</span>${escapeHtml(lowerRo(chars.slice(end).join('')))}`;
+  function underlineTokenByUppercase(token, spelling = lowerRo(token)) {
+    return token.split(/([A-ZĂÂÎȘȚ]+)/).map((part, index) => {
+      const display = escapeHtml(spelling.slice(0, part.length));
+      spelling = spelling.slice(part.length);
+      return index % 2 ? `<span class="stress-mark">${display}</span>` : display;
+    }).join('');
   }
 
-  function underlineTokenByStressMark(token) {
+  function underlineTokenByStressMark(token, spelling) {
     const markerIndex = token.indexOf('ˈ');
-    if (markerIndex < 0) return underlineTokenByUppercase(token);
+    if (markerIndex < 0) return underlineTokenByUppercase(token, spelling);
     const chars = [...token.replace('ˈ', '')];
     const start = [...token.slice(0, markerIndex)].length;
     let end = chars.length;
@@ -92,13 +94,16 @@
     return `${escapeHtml(lowerRo(chars.slice(0, start).join('')))}<span class="stress-mark">${escapeHtml(lowerRo(chars.slice(start, end).join('')))}</span>${escapeHtml(lowerRo(chars.slice(end).join('')))}`;
   }
 
-  function stressToHtml(text) {
+  function stressToHtml(text, spelling = '') {
     const normalized = normalizeStressText(text);
     if (!normalized) return '';
-    return normalized
-      .split(/(\s+)/)
-      .map(part => (/^\s+$/.test(part) ? part : underlineTokenByStressMark(part)))
-      .join('');
+    const display = lowerRo(spelling) === lowerRo(normalized) ? spelling : lowerRo(normalized);
+    let offset = 0;
+    return normalized.split(/(\s+)/).map(part => {
+      const displayedPart = display.slice(offset, offset + part.length);
+      offset += part.length;
+      return /^\s+$/.test(part) ? part : underlineTokenByStressMark(part, displayedPart);
+    }).join('');
   }
 
   function inferGrammarInfo(word) {

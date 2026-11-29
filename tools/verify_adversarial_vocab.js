@@ -9,7 +9,9 @@ const apiSource = fs.readFileSync(path.join(root, 'api.js'), 'utf8');
 const builderSource = fs.readFileSync(path.join(root, 'tools', 'build_vocab_learning_tracks.py'), 'utf8');
 const byId = new Map(words.map(word => [Number(word.id), word]));
 
-assert.equal(words.length, 4867, 'adversarial cleanup must preserve stable word ids');
+const laterBatches = new Set(['daily_c1_20261129', 'daily_usage_20261129']);
+assert.equal(words.filter(word => !laterBatches.has(word.source)).length,
+  4867, 'adversarial cleanup must preserve stable word ids');
 assert.equal(words.filter(word => word.naturalness_status === 'corpus_attested').length, 0,
   'frequency evidence cannot certify sense, translation, example, or naturalness');
 
