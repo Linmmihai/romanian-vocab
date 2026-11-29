@@ -8074,9 +8074,55 @@ function deleteWordById(id) {
 
 // ── 词汇表 ────────────────────────────────────────────────
 
+const DAILY_SPEAKING_PROMPTS = Object.freeze({
+  'a muta o programare': '打电话给诊所，把周四的预约改到周一。用一句礼貌的请求开头。',
+  'a anunța din timp': '朋友可能临时取消赴约。请对方来不了的话提前说一声。',
+  'a cere o lămurire': '账单上有一笔你没看懂的费用。向前台说明来电是想问清楚这笔费用。',
+  'a reveni cu detalii': '对方问聚会地点，你还在确认。告诉对方你明天会补充具体信息。',
+  'a privi cu rezerve': '对方承诺这周就会退款。你有些怀疑，但希望表达得克制。',
+  'a pune la suflet': '朋友被一句话伤到了。先承认他不好受，再劝他别太往心里去。',
+  'a face un compromis': '你们在房屋面积和通勤之间作了取舍。说说最后怎么折中的。',
+  'a lăsa lucrurile să se așeze': '刚发生争执，双方情绪还没平复。提议先缓一缓，明天再谈。'
+});
+
+function toggleDailyVocabulary() {
+  const focus = document.getElementById('list-focus-filter');
+  if (focus.value === 'all') {
+    focus.value = 'daily';
+    document.getElementById('list-collection-filter').value = 'all';
+    document.getElementById('list-topic-filter').value = 'all';
+    document.getElementById('list-pos-filter').value = 'all';
+  } else {
+    focus.value = 'all';
+  }
+  resetListPageAndRender();
+}
+
+function vocabularySearchKey(value) {
+  return String(value || '').toLocaleLowerCase('ro').normalize('NFD').replace(/\p{M}/gu, '').trim();
+}
+
+function renderListUsage(w, practice) {
+  const example = buildExampleSentence(w);
+  const usage = w.grammar_data?.usage_note;
+  if (!example?.ro || !example.zh) return '';
+  const scenario = DAILY_SPEAKING_PROMPTS[w.ro];
+  const answer = `<p lang="ro">${escapeHtml(example.ro)}</p>
+    ${!practice || scenario ? `<p>${escapeHtml(example.zh)}</p>` : ''}
+    ${usage ? `<p>${escapeHtml(usage)}</p>` : ''}`;
+  if (practice) {
+    return `<div class="word-use"><p>${escapeHtml(scenario || example.zh)}</p>
+      <details><summary>查看参考表达</summary><p lang="ro">${escapeHtml(w.ro)}</p>${answer}</details></div>`;
+  }
+  return `<details class="word-use"><summary>例句与用法</summary>${answer}</details>`;
+}
+
 function listQueueAction(w) {
   if (!isUnseenWord(w)) return '';
   if (!wordMatchesLearningCollection(w, learningCollectionId)) {
+    if (w.grammar_data?.study_group) {
+      return `<button class="queue-btn" onclick="setLearningCollection('scenario_phrasebook')">切换到生活场景词书</button>`;
+    }
     const collection = w.learning_track === 'specialist' ? w.specialist_book : w.learning_track;
     return `<span class="word-queued">请先切换到${escapeHtml(getLearningCollectionLabel(collection))}</span>`;
   }
@@ -8133,6 +8179,8 @@ function scheduleRenderList() {
 }
 
 function resetListPageAndRender() {
+  if (listRenderTimer) clearTimeout(listRenderTimer);
+  listRenderTimer = null;
   listVisibleLimit = 40;
   renderList();
 }
@@ -8150,6 +8198,8 @@ function resetListFilters() {
   if (topic) topic.value = 'all';
   if (pos) pos.value = 'all';
   if (focus) focus.value = 'all';
+  document.getElementById('list-study-level-filter').value = 'all';
+  document.getElementById('list-practice').checked = false;
   resetListPageAndRender();
   search?.focus();
 }
@@ -8167,35 +8217,49 @@ function renderList() {
     return;
   }
   ensureListTaxonomyFilters();
-  const q = String(document.getElementById('search-input')?.value || '').trim().toLocaleLowerCase('ro');
+  const q = vocabularySearchKey(document.getElementById('search-input')?.value);
   const status = document.getElementById('list-status-filter')?.value || 'all';
   const collection = document.getElementById('list-collection-filter')?.value || 'all';
   const topic = document.getElementById('list-topic-filter')?.value || 'all';
   const pos = document.getElementById('list-pos-filter')?.value || 'all';
-  const focus = document.getElementById('list-focus-filter')?.value || 'all';
-  const f = W.filter(w => {
+  const focusSelect = document.getElementById('list-focus-filter');
+  const focus = focusSelect.value || 'all';
+  const focused = focus !== 'all';
+  const advancedButton = document.getElementById('list-daily-button');
+  advancedButton.hidden = focusSelect.hidden;
+  advancedButton.setAttribute('aria-pressed', String(focused));
+  const levelFilter = document.getElementById('list-study-level-filter');
+  levelFilter.hidden = !focused;
+  const studyLevel = focused ? levelFilter.value : 'all';
+  document.getElementById('list-practice-control').hidden = !focused;
+  const practice = focused && document.getElementById('list-practice').checked;
+
+  const directMatches = [];
+  const relatedMatches = [];
+  for (const w of W) {
     const normalizedTopic = normalizeTopic(w.topic || w.cat);
     const normalizedPos = normalizePartOfSpeech(w.part_of_speech, w);
-    const topicLabel = getTopicLabel(normalizedTopic).toLocaleLowerCase('zh');
-    const posLabel = getPartOfSpeechLabel(normalizedPos).toLocaleLowerCase('zh');
-    const unitLabel = getUnitTypeLabel(normalizeUnitType(w.unit_type, w, normalizedPos)).toLocaleLowerCase('zh');
-    const matchesText = !q ||
-      String(w.zh || '').toLocaleLowerCase('zh').includes(q) ||
-      String(w.ro || '').toLocaleLowerCase('ro').includes(q) ||
-      normalizedTopic.toLocaleLowerCase('en').includes(q) ||
-      normalizedPos.toLocaleLowerCase('en').includes(q) ||
-      topicLabel.includes(q) ||
-      posLabel.includes(q) ||
-      unitLabel.includes(q);
-    const level = getProgressLevel(w.ro);
-    const matchesStatus = status === 'all' || level === status || (status === 'learning' && level === 'reinforcing');
-    const matchesCollection = collection === 'all' || wordMatchesLearningCollection(w, collection);
-    const matchesTopic = topic === 'all' || normalizedTopic === topic;
-    const matchesPos = pos === 'all' || normalizedPos === pos;
     const group = w.grammar_data?.study_group;
-    const matchesFocus = focus === 'all' || group === focus || (focus === 'daily' && Boolean(group));
-    return matchesText && matchesStatus && matchesCollection && matchesTopic && matchesPos && matchesFocus;
-  });
+    if (topic !== 'all' && normalizedTopic !== topic) continue;
+    if (pos !== 'all' && normalizedPos !== pos) continue;
+    if (collection !== 'all' && !wordMatchesLearningCollection(w, collection)) continue;
+    if (focused && (!group || (focus !== 'daily' && group !== focus))) continue;
+    if (studyLevel !== 'all' && w.grammar_data?.study_level !== studyLevel) continue;
+    if (status !== 'all') {
+      const level = getProgressLevel(w.ro);
+      if (level !== status && !(status === 'learning' && level === 'reinforcing')) continue;
+    }
+
+    if (!q || [w.ro, w.zh].some(value => vocabularySearchKey(value).includes(q))) {
+      directMatches.push(w);
+      continue;
+    }
+    const labels = [w.grammar_data?.usage_note, group, normalizedTopic, normalizedPos,
+      getTopicLabel(normalizedTopic), getPartOfSpeechLabel(normalizedPos),
+      getUnitTypeLabel(normalizeUnitType(w.unit_type, w, normalizedPos))];
+    if (labels.some(value => vocabularySearchKey(value).includes(q))) relatedMatches.push(w);
+  }
+  const f = [...directMatches, ...relatedMatches];
   const editBtns = (w) => userRole === 'admin'
     ? `<details class="word-actions">
          <summary aria-label="词条操作">⋯</summary>
@@ -8210,6 +8274,10 @@ function renderList() {
     const lv = getProgressLevel(w.ro);
     const stress = getStressDisplay(w);
     const grammar = getGrammarInfo(w);
+    const studyLabel = focused ? `${w.grammar_data.study_level} · ${w.grammar_data.study_group}` : '';
+    if (practice && w.example_ro && w.example_zh) {
+      return `<div class="word-row"><span class="word-cat">${escapeHtml(studyLabel)}</span>${renderListUsage(w, true)}</div>`;
+    }
     return `<div class="word-row">
       <div style="min-width:0">
         <div class="word-zh">${escapeHtml(w.zh)}</div>
@@ -8217,14 +8285,16 @@ function renderList() {
         <div class="word-ipa${isWordUnverified(w) ? ' unverified-text' : ''}">${stressToHtml(stress.text, w.ro)} · ${escapeHtml(grammar)}${stress.note ? ` · ${escapeHtml(stress.note)}` : ''} ${unverifiedBadgeHtml(w)}</div>
       </div>
       <div class="word-meta">
+        ${studyLabel ? `<div class="word-cat">${escapeHtml(studyLabel)}</div>` : `
         <div class="word-cat">${escapeHtml(getTopicLabel(w.topic || w.cat))}</div>
         <div class="word-cat">${escapeHtml(getLearningCollectionLabel(w.learning_track === 'specialist' ? w.specialist_book : w.learning_track))}</div>
-        <div class="word-cat">${escapeHtml(getPartOfSpeechLabel(normalizePartOfSpeech(w.part_of_speech, w)))}</div>
+        <div class="word-cat">${escapeHtml(getPartOfSpeechLabel(normalizePartOfSpeech(w.part_of_speech, w)))}</div>`}
         <span style="font-size:10px;padding:2px 7px;border-radius:99px;background:${LEVEL_BG[lv]};color:${LEVEL_TC[lv]};white-space:nowrap">${getLevelLabel(w.ro)}</span>
         <button class="queue-btn" onclick="openWordDetail(decodeURIComponent('${encodedArg(w.ro)}'))">详情</button>
         ${listQueueAction(w)}
         ${editBtns(w)}
       </div>
+      ${focused ? renderListUsage(w, false) : ''}
     </div>`;
   }).join('');
   if (!f.length) {

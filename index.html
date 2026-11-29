@@ -438,6 +438,14 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition-duration:.01ms!important;animation-duration:.01ms!important;animation-iteration-count:1!important}}
 /* LIST */
 .list-tools{position:sticky;top:52px;z-index:80;background:var(--bg);padding:0 0 10px}
+.list-study-controls{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+.list-study-controls button[aria-pressed="true"]{border-color:var(--blue);background:var(--blue-bg);color:var(--blue-text)}
+.list-study-controls label{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--text2);padding:6px 4px}
+.list-study-controls label[hidden]{display:none}
+.word-use{grid-column:1/-1;border-top:1px solid var(--border);padding-top:8px;font-size:13px;line-height:1.5;color:var(--text2)}
+.word-use summary{cursor:pointer;color:var(--blue-text);font-weight:650;padding:4px 0}
+.word-use p{margin:4px 0}
+.word-use [lang="ro"]{color:var(--text);font-weight:600}
 .search-bar{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;margin-bottom:8px}
 .search-bar input{width:100%;padding:10px 14px;border:1px solid var(--border2);border-radius:var(--radius-sm);font-size:14px;outline:none;background:white}
 .search-bar input:focus{border-color:var(--blue)}
@@ -1118,8 +1126,12 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
   <!-- 词汇表 -->
   <div class="page" id="page-list">
     <div class="list-tools">
+      <div class="list-study-controls">
+        <button class="btn-sm" id="list-daily-button" type="button" aria-pressed="false" onclick="toggleDailyVocabulary()" hidden>日常进阶 B2–C1</button>
+        <label id="list-practice-control" hidden><input id="list-practice" type="checkbox" onchange="resetListPageAndRender()"> 先练表达</label>
+      </div>
       <div class="search-bar">
-        <input id="search-input" aria-label="搜索词汇" placeholder="搜索中文、罗语、主题或词性..." oninput="scheduleRenderList()">
+        <input id="search-input" aria-label="搜索词汇" placeholder="搜索词条、搭配或用法" oninput="scheduleRenderList()">
         <button class="btn-sm" type="button" onclick="resetListFilters()">清空</button>
       </div>
       <div class="list-filter-row">
@@ -1133,6 +1145,11 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
         </select>
         <select id="list-collection-filter" aria-label="按词书筛选" onchange="resetListPageAndRender()"><option value="all">全部词书</option></select>
         <select id="list-focus-filter" aria-label="按日常进阶主题筛选" onchange="resetListPageAndRender()" hidden><option value="all">全部表达</option></select>
+        <select id="list-study-level-filter" aria-label="按进阶级别筛选" onchange="resetListPageAndRender()" hidden>
+          <option value="all">B2 和 C1</option>
+          <option value="B2">B2</option>
+          <option value="C1">C1</option>
+        </select>
         <select id="list-topic-filter" aria-label="按主题筛选" onchange="resetListPageAndRender()"><option value="all">全部主题</option></select>
         <select id="list-pos-filter" aria-label="按词性筛选" onchange="resetListPageAndRender()"><option value="all">全部词性</option></select>
         <span class="list-summary" id="list-summary">正在整理词汇…</span>
@@ -1444,22 +1461,22 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 </div>
 
 <!-- ── JS 文件加载顺序由 ARCHITECTURE.md 和自动检查共同约束 ───── -->
-<script>window.ROMANIAN_VOCAB_APP_VERSION='20261129-vocab-usage';</script>
-<script src="scheduler.js?v=20261129-vocab-usage"></script>
-<script src="learning-evidence.js?v=20261129-vocab-usage"></script>
-<script src="progress-model.js?v=20261129-vocab-usage"></script>
-<script src="daily-plan.js?v=20261129-vocab-usage"></script>
-<script src="taxonomy.js?v=20261129-vocab-usage"></script>
-<script src="content-quality.js?v=20261129-vocab-usage"></script>
-<script src="romanian-text.js?v=20261129-vocab-usage"></script>
-<script src="quiz-engine.js?v=20261129-vocab-usage"></script>
-<script src="study-session.js?v=20261129-vocab-usage"></script>
-<script src="api.js?v=20261129-vocab-usage"></script>
-<script src="telemetry.js?v=20261129-vocab-usage"></script>
-<script src="auth.js?v=20261129-vocab-usage"></script>
-<script src="study-session-ui.js?v=20261129-vocab-usage"></script>
-<script src="content-quality-ui.js?v=20261129-vocab-usage"></script>
-<script src="app.js?v=20261129-vocab-usage"></script>
-<script src="pwa.js?v=20261129-vocab-usage"></script>
+<script>window.ROMANIAN_VOCAB_APP_VERSION='20261129-vocab-study';</script>
+<script src="scheduler.js?v=20261129-vocab-study"></script>
+<script src="learning-evidence.js?v=20261129-vocab-study"></script>
+<script src="progress-model.js?v=20261129-vocab-study"></script>
+<script src="daily-plan.js?v=20261129-vocab-study"></script>
+<script src="taxonomy.js?v=20261129-vocab-study"></script>
+<script src="content-quality.js?v=20261129-vocab-study"></script>
+<script src="romanian-text.js?v=20261129-vocab-study"></script>
+<script src="quiz-engine.js?v=20261129-vocab-study"></script>
+<script src="study-session.js?v=20261129-vocab-study"></script>
+<script src="api.js?v=20261129-vocab-study"></script>
+<script src="telemetry.js?v=20261129-vocab-study"></script>
+<script src="auth.js?v=20261129-vocab-study"></script>
+<script src="study-session-ui.js?v=20261129-vocab-study"></script>
+<script src="content-quality-ui.js?v=20261129-vocab-study"></script>
+<script src="app.js?v=20261129-vocab-study"></script>
+<script src="pwa.js?v=20261129-vocab-study"></script>
 </body>
 </html>

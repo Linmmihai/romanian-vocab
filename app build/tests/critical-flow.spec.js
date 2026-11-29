@@ -48,6 +48,32 @@ test('日常进阶表达可分组浏览，词条显示用法和已核对的重�
   expect(adjacentVowels).toEqual({ answer: 'caiEt', options: ['cAiet', 'caIet', 'caiEt'] });
 });
 
+test('进阶入口支持级别筛选、搭配搜索和先练表达', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await enterOfflineApp(page);
+  await page.locator('.nav-tab[data-page="list"]').click();
+  await page.getByRole('button', { name: '日常进阶 B2–C1' }).click();
+  const level = page.getByRole('combobox', { name: '按进阶级别筛选' });
+  await level.selectOption('B2');
+  await expect(page.locator('#list-summary')).toContainText('找到 88 个');
+  await level.selectOption('C1');
+  await expect(page.locator('#list-summary')).toContainText('找到 65 个');
+  await level.selectOption('B2');
+  const search = page.getByRole('textbox', { name: '搜索词汇' });
+  await search.fill('imprumuta ceva de la');
+  await expect(page.locator('.word-row')).toHaveCount(1);
+  await expect(page.locator('.word-ro')).toHaveText('a împrumuta');
+  await page.getByText('例句与用法', { exact: true }).click();
+  await expect(page.getByText('Îmi împrumuți pixul?', { exact: false })).toBeVisible();
+  await search.fill('a muta o programare');
+  await page.getByRole('checkbox', { name: '先练表达' }).check();
+  await expect(page.getByText('打电话给诊所', { exact: false })).toBeVisible();
+  const sample = page.locator('.word-use [lang="ro"]').filter({ hasText: 'Aș vrea să mut programarea' });
+  await expect(sample).toBeHidden();
+  await page.getByText('查看参考表达', { exact: true }).click();
+  await expect(sample).toBeVisible();
+});
+
 test('offline study answer persists and advances the fixed daily goal', async ({ page }) => {
   const pageErrors = [];
   page.on('pageerror', error => pageErrors.push(error.message));
