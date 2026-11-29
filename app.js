@@ -5884,6 +5884,8 @@ async function speakGuidePronunciation(text, label, sourceEl = null, ttsText = '
   if (!value) return;
   const ttsValue = String(ttsText || value).trim();
   const lang = String(ttsLang || 'ro-RO').trim();
+  const lessonAudio = document.getElementById('guide-alphabet-audio');
+  lessonAudio?.pause();
   guidePronunciationText = value;
   guidePronunciationLabel = String(label || value).trim();
   guidePronunciationTts = ttsValue;
@@ -5900,6 +5902,7 @@ async function speakGuidePronunciation(text, label, sourceEl = null, ttsText = '
   }
   speechSynthesis.cancel();
   const voices = await waitForSpeechVoices();
+  if (lessonAudio && !lessonAudio.paused) return;
   const preferredVoice = voices.find(v => v.lang.toLowerCase() === lang.toLowerCase()) ||
     voices.find(v => v.lang.toLowerCase().startsWith(lang.split('-')[0].toLowerCase()));
   if (lang.startsWith('ro') && !preferredVoice) {
@@ -5915,6 +5918,7 @@ async function speakGuidePronunciation(text, label, sourceEl = null, ttsText = '
     if (status) status.innerHTML = `已播放 <strong>${escapeHtml(guidePronunciationLabel)}</strong> · ${escapeHtml(value)}`;
   };
   utterance.onerror = () => {
+    if (lessonAudio && !lessonAudio.paused) return;
     if (status) status.innerHTML = `<strong>${escapeHtml(guidePronunciationLabel)}</strong> · 播放失败，请检查系统语音设置`;
   };
   speechSynthesis.speak(utterance);
@@ -5925,6 +5929,10 @@ function repeatGuidePronunciation() {
 }
 
 function initGuidePronunciation() {
+  document.getElementById('guide-alphabet-audio')?.addEventListener('play', () => {
+    window.speechSynthesis?.cancel();
+    setText('pronunciation-status', '可点击卡片练习单个字母');
+  });
   document.querySelectorAll('.alphabet-item[data-speak],.ph-item[data-speak]').forEach((el) => {
     el.setAttribute('role', 'button');
     el.setAttribute('tabindex', '0');

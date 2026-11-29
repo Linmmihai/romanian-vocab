@@ -410,6 +410,10 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .guide-video-title{font-size:12px;font-weight:850;line-height:1.4;overflow-wrap:anywhere}
 .guide-video-summary{font-size:10px;color:var(--text2);line-height:1.45}
 .guide-video-meta{font-size:10px;color:#d64b75;font-weight:800;white-space:nowrap}
+.guide-alphabet-audio{display:grid;gap:8px;margin:0 0 12px;padding:12px;border:1px solid var(--border);border-radius:var(--radius-sm);background:var(--bg2)}
+.guide-alphabet-audio audio{width:100%;min-width:0}
+.guide-alphabet-audio p{margin:0;color:var(--text2);font-size:12px}
+.guide-alphabet-audio a{width:fit-content;color:var(--blue-text);font-size:13px}
 .alphabet-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(76px,1fr));gap:7px;margin-bottom:14px}
 .alphabet-item{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius-sm);padding:9px 5px;text-align:center;color:var(--text);min-height:76px;display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;transition:transform .12s,border-color .12s,background .12s,box-shadow .12s}
 .alphabet-item:hover,.alphabet-item:focus-visible,.ph-item:hover,.ph-item:focus-visible{border-color:var(--blue);background:var(--blue-bg);outline:none}
@@ -1000,7 +1004,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
     <div class="guide-card guide-hero" id="guide-pronunciation">
       <div class="guide-kicker">Pronunție · 发音入门</div>
       <div class="guide-title">先听音值，再记字母名称</div>
-      <div class="guide-subtitle">罗马尼亚语字母表有 31 个字母。字母名称用于拼读，真正读单词时要看字母在词中的音值。点击卡片会朗读字母名称和一个罗马尼亚语示例词。</div>
+      <div class="guide-subtitle">罗马尼亚语字母表有 31 个字母。字母名称用于拼读，真正读单词时要看字母在词中的音值。点击卡片可用设备的罗马尼亚语语音朗读字母名称和示例词。</div>
       <div class="guide-note"><strong>请注意</strong><span>中文提示只帮助定位发音，不是完全等音。优先模仿示例词；播放时应选择罗马尼亚语语音，若设备没有该语音，页面会明确提醒。</span></div>
       <div class="guide-section-head">
         <div class="guide-section-title" id="guide-video-title">配套发音课程</div>
@@ -1027,6 +1031,14 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
         <div class="guide-section-title">31 个字母及名称</div>
         <div class="guide-section-hint">蓝色一行是常见音值，不是字母名称</div>
       </div>
+      <section class="guide-alphabet-audio" aria-labelledby="guide-alphabet-audio-title">
+        <strong id="guide-alphabet-audio-title">字母表跟读音频</strong>
+        <p>Peace Corps Romania · 第一课《Alfabetul》</p>
+        <audio id="guide-alphabet-audio" controls preload="none" aria-labelledby="guide-alphabet-audio-title">
+          <source src="https://files.peacecorps.gov/multimedia/audio/languagelessons/romania/RO_Romanian_Lesson_1.mp3" type="audio/mpeg">
+        </audio>
+        <a href="https://files.peacecorps.gov/multimedia/audio/languagelessons/romania/RO_Romanian_Lesson_1.mp3" target="_blank" rel="noopener noreferrer">在新标签页打开 MP3</a>
+      </section>
       <div class="alphabet-grid">
         <div class="alphabet-item" data-speak="a" data-tts="Litera A se numește a. Exemplu: apă."><div class="alphabet-letter">A</div><div class="alphabet-read">a</div><div class="alphabet-sound">/a/</div></div>
         <div class="alphabet-item" data-speak="ă" data-tts="Litera Ă se numește ă. Exemplu: măr."><div class="alphabet-letter">Ă</div><div class="alphabet-read">ă</div><div class="alphabet-sound">/ə/</div></div>
@@ -1461,22 +1473,22 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 </div>
 
 <!-- ── JS 文件加载顺序由 ARCHITECTURE.md 和自动检查共同约束 ───── -->
-<script>window.ROMANIAN_VOCAB_APP_VERSION='20261129-vocab-study';</script>
-<script src="scheduler.js?v=20261129-vocab-study"></script>
-<script src="learning-evidence.js?v=20261129-vocab-study"></script>
-<script src="progress-model.js?v=20261129-vocab-study"></script>
-<script src="daily-plan.js?v=20261129-vocab-study"></script>
-<script src="taxonomy.js?v=20261129-vocab-study"></script>
-<script src="content-quality.js?v=20261129-vocab-study"></script>
-<script src="romanian-text.js?v=20261129-vocab-study"></script>
-<script src="quiz-engine.js?v=20261129-vocab-study"></script>
-<script src="study-session.js?v=20261129-vocab-study"></script>
-<script src="api.js?v=20261129-vocab-study"></script>
-<script src="telemetry.js?v=20261129-vocab-study"></script>
-<script src="auth.js?v=20261129-vocab-study"></script>
-<script src="study-session-ui.js?v=20261129-vocab-study"></script>
-<script src="content-quality-ui.js?v=20261129-vocab-study"></script>
-<script src="app.js?v=20261129-vocab-study"></script>
-<script src="pwa.js?v=20261129-vocab-study"></script>
+<script>window.ROMANIAN_VOCAB_APP_VERSION='20261129-alphabet-audio';</script>
+<script src="scheduler.js?v=20261129-alphabet-audio"></script>
+<script src="learning-evidence.js?v=20261129-alphabet-audio"></script>
+<script src="progress-model.js?v=20261129-alphabet-audio"></script>
+<script src="daily-plan.js?v=20261129-alphabet-audio"></script>
+<script src="taxonomy.js?v=20261129-alphabet-audio"></script>
+<script src="content-quality.js?v=20261129-alphabet-audio"></script>
+<script src="romanian-text.js?v=20261129-alphabet-audio"></script>
+<script src="quiz-engine.js?v=20261129-alphabet-audio"></script>
+<script src="study-session.js?v=20261129-alphabet-audio"></script>
+<script src="api.js?v=20261129-alphabet-audio"></script>
+<script src="telemetry.js?v=20261129-alphabet-audio"></script>
+<script src="auth.js?v=20261129-alphabet-audio"></script>
+<script src="study-session-ui.js?v=20261129-alphabet-audio"></script>
+<script src="content-quality-ui.js?v=20261129-alphabet-audio"></script>
+<script src="app.js?v=20261129-alphabet-audio"></script>
+<script src="pwa.js?v=20261129-alphabet-audio"></script>
 </body>
 </html>
