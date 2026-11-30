@@ -46,6 +46,22 @@ test('日常进阶表达可分组浏览，词条显示用法和已核对的重�
     return { answer, options };
   });
   expect(adjacentVowels).toEqual({ answer: 'caiEt', options: ['cAiet', 'caIet', 'caiEt'] });
+  const grammarExercises = await page.evaluate(() => {
+    const verb = getWordByRo('a reveni');
+    const picked = getVerifiedStressValue(verb);
+    qExerciseMode = 'verbConj';
+    const pool = buildExercisePool();
+    return {
+      picked,
+      acceptedInfinitive: parseVerbClass({ ro: 'a uda', part_of_speech: 'verb', hint: 'verb: conj. I (ud/uzi/udă)' }),
+      hasClassOptions: pool.length > 0 && pool.every(item =>
+        item.options.every(option => /^第 (I|II|III|IV) 变位$/.test(option))
+      )
+    };
+  });
+  expect(grammarExercises).toEqual({
+    picked: 'a revenI', acceptedInfinitive: '第 I 变位', hasClassOptions: true
+  });
 });
 
 test('进阶入口支持级别筛选、搭配搜索和先练表达', async ({ page }) => {
@@ -300,6 +316,20 @@ test('grammar tab supports grammar-system browsing, summaries, and search', asyn
   await expect(page.locator('.grammar-course')).toHaveCount(86);
   await expect(page.locator('#grammar-visible-count')).toHaveText('共 86 个专题');
   await expect(page.locator('.grammar-watch')).toHaveCount(34);
+
+  const applications = page.getByRole('button', { name: '进阶应用' });
+  await applications.click();
+  await expect(page.locator('.grammar-course')).toHaveCount(8);
+  const pronouns = page.locator('[data-grammar-topic="grammar-028"]');
+  await pronouns.locator(':scope > summary').click();
+  await expect(pronouns.getByText('用代词复述', { exact: false })).toBeVisible();
+  const reference = pronouns.locator('.grammar-application details p');
+  await expect(reference).toBeHidden();
+  await pronouns.getByText('查看参考表达').click();
+  await expect(reference).toHaveText('Mi-ai dat-o ieri.');
+  await expect(pronouns.getByText('阴性单数宾格 o 跟在过去分词后', { exact: false })).toBeVisible();
+  await applications.click();
+  await expect(page.locator('.grammar-course')).toHaveCount(86);
   await expect(page.locator('[data-grammar-topic="grammar-001"] .grammar-watch')).toHaveCount(2);
   await expect(page.locator('[data-grammar-topic="grammar-002"] .grammar-watch')).toHaveCount(0);
   await expect(page.getByText('链接待补充')).toHaveCount(0);
@@ -1550,4 +1580,73 @@ test('review mode does not auto-start new cards when the new-card limit is zero'
   });
 
   expect(shouldStart).toBe(false);
+});
+
+test('词条与筛选练习使用所选词，计分后可回到原筛选', async ({ page }) => {
+  await enterOfflineApp(page);
+  await page.locator('.nav-tab[data-page="list"]').click();
+  await page.locator('#list-focus-filter').selectOption('daily');
+  await page.locator('#search-input').fill('a pune la suflet');
+  await expect(page.locator('.word-row')).toHaveCount(1);
+  const bookBefore = await page.locator('#learning-collection-select').inputValue();
+  await page.locator('.word-row').getByRole('button', { name: '详情' }).click();
+  await page.getByRole('button', { name: '练这个词' }).click();
+  await expect(page.locator('#quiz-area')).toContainText('第 1 / 1 题 · 词条练习');
+  await page.locator('[data-option-ro="a pune la suflet"]').click();
+  await page.locator('#qnxt').click();
+  await expect(page.locator('.result-score')).toHaveText('100%');
+  await page.getByRole('button', { name: '返回词汇' }).click();
+  await expect(page.locator('#search-input')).toHaveValue('a pune la suflet');
+  await page.locator('#search-input').fill('');
+  await page.locator('#list-study-level-filter').selectOption('C1');
+  await page.getByRole('button', { name: '练习筛选结果' }).click();
+  await expect(page.locator('#quiz-area')).toContainText('第 1 / 20 题 · 所选词汇');
+  expect(await page.evaluate(() => qList.every(word => word.grammar_data.study_level === 'C1'))).toBe(true);
+  await expect(page.locator('#learning-collection-select')).toHaveValue(bookBefore);
+  await page.locator('.nav-tab[data-page="list"]').click();
+  await page.getByRole('button', { name: '练习筛选结果' }).click();
+  await expect(page.locator('#quiz-area')).toContainText('第 1 / 20 题');
+});
+
+test('语法专题进入对应测验，返回仍能看到原专题', async ({ page }) => {
+  await enterOfflineApp(page);
+  await page.locator('.nav-tab[data-page="grammar"]').click();
+  await page.locator('#grammar-search-input').fill('不定式与动词变位类别');
+  const topic = page.locator('[data-grammar-topic="grammar-037"]');
+  await topic.locator('summary').first().click();
+  await topic.getByRole('button', { name: '练习动词变位' }).click();
+  await expect(page.locator('.quiz-sub')).toContainText('变位类型');
+  await page.getByRole('button', { name: '结束本轮' }).click();
+  await page.getByRole('button', { name: '返回语法' }).click();
+  await expect(topic.getByRole('button', { name: '练习动词变位' })).toBeVisible();
+});
+
+test('学习页的词书和主题可带入词汇，已排入今日的词能直接打开', async ({ page }) => {
+  await enterOfflineApp(page);
+  const target = await page.evaluate(() => filtered.find(w => roListIncludes(todayQueue, w.ro)));
+  expect(target?.ro).toBeTruthy();
+  const settings = page.locator('details').filter({ has: page.locator('#learning-collection-select') }).first();
+  await settings.locator('summary').first().click();
+  await page.evaluate(cat => setCat(cat), target.cat);
+  await page.getByRole('button', { name: '浏览当前词书与主题' }).click();
+  await expect(page.locator('#list-topic-filter')).toHaveValue(target.cat);
+  await expect(page.locator('#list-collection-filter')).toHaveValue(await page.locator('#learning-collection-select').inputValue());
+  await page.locator('#search-input').fill(target.ro);
+  const row = page.locator('.word-row').filter({ has: page.getByText(target.ro, { exact: true }).first() });
+  await row.first().getByRole('button', { name: '打开今日任务' }).click();
+  await expect(page.locator('#page-flash')).toBeVisible();
+  await expect(page.locator('#fc-ro')).toHaveText(target.ro);
+});
+
+test('统计中的主题练习沿用推荐主题，词汇状态可进入需加强列表', async ({ page }) => {
+  await enterOfflineApp(page);
+  await page.locator('.nav-tab[data-page="stats"]').click();
+  const cat = await page.evaluate(() => getWeakestCategory().cat);
+  await page.getByRole('button', { name: '主题练习' }).click();
+  expect(await page.evaluate(cat => qList.length > 0 && qList.every(w => w.cat === cat), cat)).toBe(true);
+  await page.getByRole('button', { name: '结束本轮' }).click();
+  await page.getByRole('button', { name: '返回统计' }).click();
+  await page.locator('#personal-stats-tab-words').click();
+  await page.getByRole('button', { name: '复习曾掌握又答错的词' }).click();
+  await expect(page.locator('#page-wrongbook')).toBeVisible();
 });

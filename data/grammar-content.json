@@ -306,11 +306,21 @@
       ]
     },
     "grammar-028": {
-      "overview": "同一句中同时替代间接宾语和直接宾语时，通常按“与格代词 + 宾格代词 + 动词”排列，并发生固定缩合。",
+      "application": {
+        "title": "代词放在哪里",
+        "point": "同样是“给我”，dosarul 用 l，cartea 用 o。在复合过去时里，l 放在助动词前，o 跟在过去分词后。",
+        "examples": [
+          {"ro": "Mi-ai dat dosarul? Da, mi l-ai dat ieri.", "zh": "你把文件给我了吗？给了，昨天给的。"},
+          {"ro": "Mi-ai dat cartea? Da, mi-ai dat-o ieri.", "zh": "你把书给我了吗？给了，昨天给的。"}
+        ],
+        "prompt": "用代词复述“你昨天把这封信给了我”。",
+        "answer": "Mi-ai dat-o ieri."
+      },
+      "overview": "两个非重读代词同在动词前时，通常先放与格，再放宾格。具体位置还要看时态和语气，尤其要留意阴性单数宾格 o。",
       "keyPoints": [
         "常见组合有 mi-l、mi-o、ți-l、ți-o、i-l、i-o、ni-l、vi-l、li-l。",
         "复数直接宾语常用 mi-i / mi le 等形式。",
-        "肯定命令式和部分非限定形式中，组合会后置并使用连字符。"
+        "复合过去时中，阴性单数宾格 o 跟在过去分词后，如 mi-ai dat-o。肯定命令式也常后置，如 dă-mi-o。"
       ],
       "examples": [
         { "ro": "Mi-ai dat cartea? Da, mi-ai dat-o ieri.", "zh": "你把书给我了吗？是的，你昨天给我了。" }
@@ -654,11 +664,21 @@
       }
     },
     "grammar-048": {
+      "application": {
+        "title": "过去条件与现在结果",
+        "point": "先判断条件和结果各发生在什么时候。条件发生在过去，结果也可以落在现在。",
+        "examples": [
+          {"ro": "Dacă aș fi plecat la timp, aș fi ajuns înaintea ta.", "zh": "如果当时准时出发，我本来会比你先到。"},
+          {"ro": "Dacă aș fi plecat la timp, aș fi acum acolo.", "zh": "如果当时准时出发，我现在就在那儿了。"}
+        ],
+        "prompt": "用一句话说“要是我昨晚早点睡，我现在就不会这么累”。",
+        "answer": "Dacă m-aș fi culcat mai devreme aseară, acum nu aș fi atât de obosit(ă)."
+      },
       "overview": "条件式完成时表达过去未实现的愿望、反事实结果或对过去事件的推测。",
       "keyPoints": [
         "结构是 aș、ai、ar、am、ați、ar + fi + 过去分词。",
         "fi 和过去分词保持固定，人称变化只体现在第一个助动形式。",
-        "过去反事实的 dacă 从句和主句常都使用条件式完成时。"
+        "如果条件和结果都是过去未发生的事，两边通常用条件式完成时。结果落在现在时，主句可以用条件式现在时。"
       ],
       "examples": [
         { "ro": "Dacă aș fi știut, aș fi venit mai devreme.", "zh": "如果我早知道，我就会早点来。" }
@@ -810,6 +830,15 @@
       }
     },
     "grammar-055": {
+      "application": {
+        "title": "叙事中的三个时间层次",
+        "point": "用未完成过去时交代背景，用复合过去时推进事件，用过去完成时补充在该事件之前已发生的事。",
+        "examples": [
+          {"ro": "Ploua când am ajuns. Ei plecaseră deja.", "zh": "我到的时候正在下雨。他们此前已经走了。"}
+        ],
+        "prompt": "叙述“我进会议室时，他们正在聊天。会议已经结束了”。",
+        "answer": "Când am intrat în sală, discutau. Ședința se încheiase deja."
+      },
       "overview": "选择时态时先判断事件与参照点的关系：现在是否持续、过去是否完成、是否作为背景、是否先于另一过去事件，以及说话人是否把它当作事实。",
       "keyPoints": [
         "复合过去时推进已完成事件，未完成过去时铺陈背景或习惯。",
@@ -1046,7 +1075,18 @@
       ]
     },
     "grammar-075": {
-      "overview": "宾语从句整体补足动词、形容词或介词的意义，可由 că、să、dacă 或疑问词引导。",
+      "application": {
+        "title": "选择 că、să 或 dacă",
+        "point": "先分清是在转述陈述、表达要求，还是转述一个可以回答“是／否”的问题。",
+        "examples": [
+          {"ro": "Mi-a spus că vine.", "zh": "他告诉我他会来。"},
+          {"ro": "I-am cerut să vină.", "zh": "我请他来。"},
+          {"ro": "L-am întrebat dacă vine.", "zh": "我问他来不来。"}
+        ],
+        "prompt": "把“我问他能不能明天来”改成间接问句。",
+        "answer": "L-am întrebat dacă poate veni mâine."
+      },
+      "overview": "宾语从句补足主句动词，如“知道什么、希望什么、问了什么”。根据它表达陈述、期望的行动还是间接问题，选择 că、să、dacă 或疑问词。",
       "keyPoints": [
         "陈述内容常用 că，愿望、要求和可能性常用 să。",
         "间接是非疑问常用 dacă：Nu știu dacă vine。",
@@ -1057,11 +1097,21 @@
       ]
     },
     "grammar-076": {
+      "application": {
+        "title": "care 与 pe care",
+        "point": "先在从句里找谁做动作。关系词作主语时用 care，作直接宾语时用 pe care 加代词复现。",
+        "examples": [
+          {"ro": "Cartea care mi-a plăcut.", "zh": "我喜欢的那本书。"},
+          {"ro": "Cartea pe care am citit-o.", "zh": "我读过的那本书。"}
+        ],
+        "prompt": "用一个关系从句说“你推荐给我的那家餐厅”。",
+        "answer": "Restaurantul pe care mi l-ai recomandat."
+      },
       "overview": "关系从句修饰先行词，关系词同时连接从句并在从句内部承担成分功能。",
       "keyPoints": [
         "先行词决定关系词指谁，从句谓语决定关系词做什么成分。",
         "介词必须保留在关系词前：cu care、despre care。",
-        "pe care 作直接宾语时通常配合 îl/o/îi/le 复现。"
+        "关系词作直接宾语时，用 pe care，并用相应的宾格非重读代词复现。这个结构既可指人，也可指物。"
       ],
       "examples": [
         { "ro": "Persoana cu care vorbeam este profesoara mea.", "zh": "刚才和我说话的人是我的老师。" }
@@ -1079,11 +1129,21 @@
       ]
     },
     "grammar-078": {
+      "application": {
+        "title": "转述时换参照点",
+        "point": "如果当天转述，“明天”仍是 mâine。几天后回顾时，用 a doua zi 指原话说出的次日。",
+        "examples": [
+          {"ro": "Ana a spus că vine mâine.", "zh": "安娜说她明天来。"},
+          {"ro": "Ana a spus că vine a doua zi.", "zh": "安娜说她第二天来。"}
+        ],
+        "prompt": "周一安娜说“我明天交报告”。周五回顾这句话。",
+        "answer": "Ana a spus luni că predă raportul a doua zi."
+      },
       "overview": "直接引语保留原话，间接引语把内容嵌入叙述句，因此人称、指示词、时间地点表达和标点可能需要转换。",
       "keyPoints": [
         "直接引语使用引号或破折号，并保留说话人的原始视角。",
         "间接引语常由 că、să、dacă 或疑问词引导。",
-        "转换时重点检查 eu/tu、aici/acolo、azi/în ziua aceea 等视角词。"
+        "根据转述时的视角检查 eu/tu、aici/acolo、azi/în ziua aceea。转述动词用了过去时，仍须按事件的实际时间关系选择从句时态。"
       ],
       "examples": [
         { "ro": "Ana a spus: «Vin mâine.» → Ana a spus că vine a doua zi.", "zh": "Ana 说：“我明天来。”→ Ana 说她第二天来。" }
@@ -1145,6 +1205,16 @@
       ]
     },
     "grammar-084": {
+      "application": {
+        "title": "把请求写得得体",
+        "point": "用 puteți 或 ați putea 面向需要礼貌称呼的听者，用具体时间或动作把请求说清。",
+        "examples": [
+          {"ro": "Poți să-mi trimiți factura azi?", "zh": "你今天能把账单发给我吗？"},
+          {"ro": "Ați putea să-mi trimiteți factura până la sfârșitul zilei?", "zh": "您能在今天结束前把账单发给我吗？"}
+        ],
+        "prompt": "写给房东，请对方把周四的会面改到周一。",
+        "answer": "Ați putea să mutați întâlnirea de joi pe luni, vă rog?"
+      },
       "overview": "正式和非正式语体在称呼、代词、请求方式、缩略和句子完整度上不同。正确不只意味着语法无误，也意味着符合场合。",
       "keyPoints": [
         "正式交流常用 dumneavoastră、完整称呼和条件式礼貌表达。",
@@ -1156,6 +1226,17 @@
       ]
     },
     "grammar-085": {
+      "application": {
+        "title": "连接词表达什么关系",
+        "point": "totuși 引出与前文预期相反的内容，în plus 补充一条信息或理由，așadar 引出由前文推出的结果。",
+        "examples": [
+          {"ro": "Este scump. Totuși, merită.", "zh": "它很贵，不过值得。"},
+          {"ro": "Avem deja factura. În plus, am primit și dovada plății.", "zh": "发票已经有了，我们还拿到了付款证明。"},
+          {"ro": "Avem toate documentele. Așadar, putem depune cererea.", "zh": "材料都齐了，因此可以提交申请了。"}
+        ],
+        "prompt": "用 totuși 表达“时间很紧，不过我们还是能按时交”。",
+        "answer": "Avem puțin timp. Totuși, putem preda la termen."
+      },
       "overview": "话语连接词帮助读者识别补充、转折、解释、结论和说话人态度。选择错误会让句子各自正确却逻辑混乱。",
       "keyPoints": [
         "în plus 补充信息，totuși 表转折，așadar 表结论。",
@@ -1170,8 +1251,8 @@
       "overview": "规范错误往往来自口语类推、相近词混用或一致关系遗漏。判断时要看完整结构，而不是只替换单个词。",
       "keyPoints": [
         "在肯定结构中表示“只有”通常用 numai；decât 主要用于比较或否定限制结构。",
-        "特指人的关系直接宾语规范写作 pe care，并通常需要代词复现。",
-        "规范形式是 voiam，不是常见但受批评的 vroiam；一致错误则要回到中心词检查性数格。"
+        "关系词作直接宾语时，规范形式是 pe care，并用相应宾格代词复现，如 cartea pe care am citit-o。",
+        "表达“我那时想……”常用 a voi 的未完成过去时 voiam。DOOM 3 也收录 a vrea 的 vream，并标为少用。正式写作宜避免混合形式 vroiam。"
       ],
       "examples": [
         { "ro": "Am numai zece lei. / Nu am decât zece lei.", "zh": "两句都是“我只有十列伊”，但肯定句用 numai，否定结构用 decât。" },

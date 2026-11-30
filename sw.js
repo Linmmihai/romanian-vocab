@@ -1,5 +1,5 @@
 const CACHE_PREFIX = 'ro-vocab-pwa-';
-const CACHE_NAME = 'ro-vocab-pwa-v57-alphabet-audio';
+const CACHE_NAME = 'ro-vocab-pwa-v58-study-flow';
 const APP_SHELL_PATHS = [
   './',
   './index.html',

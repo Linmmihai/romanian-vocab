@@ -319,13 +319,17 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .grammar-subtitle{font-size:13px;color:var(--text2);line-height:1.65;margin-top:8px;max-width:520px}
 .grammar-hero-meta{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
 .grammar-meta-chip{font-size:11px;font-weight:750;color:var(--text2);background:rgba(255,255,255,.78);border:1px solid var(--border);border-radius:99px;padding:5px 9px}
-.grammar-resource-note{display:flex;align-items:center;gap:10px;padding:10px 12px;margin-bottom:14px;border:1px solid var(--border);border-radius:var(--radius);background:white;color:var(--text2);font-size:12px;line-height:1.55}
-.grammar-resource-copy{flex:1;min-width:0}
 .grammar-guide-link{flex:none;min-height:34px;padding:7px 10px;border:1px solid var(--blue);border-radius:var(--radius-sm);background:var(--blue-bg);color:var(--blue-text);font-size:11px;font-weight:850;cursor:pointer;white-space:nowrap}
 .grammar-guide-link:hover{background:#dbeafe}
 .grammar-guide-link:focus-visible{outline:3px solid rgba(37,99,235,.2);outline-offset:2px}
 .grammar-section-head{display:flex;align-items:end;justify-content:space-between;gap:12px;margin:18px 0 10px}
 .grammar-section-title{font-size:16px;font-weight:900}
+.grammar-view-controls{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:10px}
+.grammar-view-controls button[aria-pressed="true"]{border-color:var(--blue);background:var(--blue-bg);color:var(--blue-text)}
+.grammar-application{border-left:3px solid var(--blue);padding-left:10px}
+.grammar-application h4,.grammar-application p{margin:4px 0 8px}
+.grammar-application-task{font-weight:650;margin-top:10px!important}
+.grammar-application summary{cursor:pointer;color:var(--blue-text);padding:6px 0}
 .grammar-section-count{font-size:12px;color:var(--text2)}
 .grammar-search-panel{margin-bottom:12px}
 .grammar-search-field{display:flex;align-items:center;gap:8px;background:white;border:1px solid var(--border2);border-radius:12px;padding:0 10px;box-shadow:var(--shadow);transition:border-color .15s,box-shadow .15s}
@@ -353,8 +357,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .grammar-course>summary::-webkit-details-marker{display:none}
 .grammar-course>summary::after{content:"＋";position:absolute;right:14px;bottom:14px;color:var(--blue-text);font-size:15px;font-weight:800}
 .grammar-course[open]>summary::after{content:"−"}
-.grammar-course-top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}
-.grammar-course-number{font-size:12px;font-weight:900;color:var(--blue-text);letter-spacing:.06em}
+.grammar-course-top{display:flex;align-items:center;gap:8px;margin-bottom:10px}
 .grammar-course-tags{display:flex;gap:5px;align-items:center;flex-wrap:wrap;justify-content:flex-end}
 .grammar-course-tag{font-size:10px;font-weight:750;color:var(--text2);background:var(--bg2);border-radius:99px;padding:3px 7px}
 .grammar-course-title{font-size:16px;font-weight:900;line-height:1.35;padding-right:28px}
@@ -434,7 +437,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .manual-item{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius-sm);padding:12px}
 .manual-title{font-size:13px;font-weight:800;margin-bottom:5px;color:var(--text)}
 .manual-text{font-size:12px;color:var(--text2);line-height:1.55}
-@media(max-width:560px){body{padding-bottom:76px}.ph-grid,.manual-grid{grid-template-columns:1fr}.checkin-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.alphabet-grid{grid-template-columns:repeat(4,minmax(0,1fr))}.guide-note{display:block}.guide-note strong{display:block;margin-bottom:3px}.guide-section-head{align-items:flex-start}.guide-video-link{grid-template-columns:auto minmax(0,1fr)}.guide-video-meta{grid-column:2}.topbar{height:auto;min-height:52px;padding:8px 12px;gap:8px}.topbar-left{min-width:0}.topbar-logo{font-size:16px;white-space:nowrap}.topbar-badge{max-width:70px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.user-chip{display:none}.sync-badge{display:inline-block;max-width:72px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.topbar-right{gap:6px}.topbar-guide-btn{height:30px;padding:0 9px}.nav-tabs{position:fixed;left:0;right:0;bottom:0;top:auto;z-index:120;background:white;border-top:1px solid var(--border);box-shadow:0 -8px 24px rgba(23,32,51,0.08);padding:7px 8px calc(7px + env(safe-area-inset-bottom));gap:4px;justify-content:space-between}.nav-tab{flex:1;min-width:0;padding:8px 4px;border-radius:var(--radius-sm);border-bottom:none;font-size:12px;text-align:center}.nav-tab.active{background:var(--blue-bg);color:var(--blue-text);border-bottom:none}.page{padding:10px}.flash-controls{margin-top:10px}.flash-controls summary{padding:11px 12px}.stats-grid{grid-template-columns:repeat(4,1fr);gap:4px;margin-bottom:8px}.stat{padding:7px 4px}.stat-n{font-size:16px}.stat-l{font-size:10px}.review-panel{margin:0 0 10px;padding:10px}.review-grid{grid-template-columns:repeat(3,1fr);gap:5px}.review-metric{padding:7px}.review-n{font-size:15px}.study-mode-bar{margin-bottom:8px}.cat-panel{margin-bottom:10px}.cat-bar{margin-bottom:0}.daily-goal-panel{margin-bottom:0;padding:10px}.goal-setting-row{gap:6px}.flash-study{order:0}.card-wrap{margin-bottom:10px}.card{min-height:460px}.card-face{padding:1rem}.card-back-top{min-height:108px;padding:18px 16px 10px}.card-back-grammar{min-height:166px;padding:14px 18px 16px}.card-example{margin-top:12px;padding-top:10px}.card-stress-word{font-size:30px}.card-stress-word.long-word{font-size:23px}.card-stress-word.very-long-word{font-size:20px}.spk-row{margin:10px 0 8px;gap:6px}.spk,.report-btn{font-size:12px;padding:5px 10px}.card-answer-row{gap:6px;padding:12px 10px 16px}.card-answer-row>button{padding:9px 4px;font-size:12px}.admin-stat-grid,.metric-grid{grid-template-columns:repeat(2,1fr)}.opts{grid-template-columns:1fr}.grammar-hero{padding:19px 16px}.grammar-title{font-size:21px}.grammar-resource-note{align-items:flex-start;flex-wrap:wrap}.grammar-resource-copy{min-width:220px}.grammar-guide-link{width:100%}.grammar-course-grid{grid-template-columns:1fr}.grammar-course>summary{padding:14px}.grammar-course-detail{padding:13px 14px 14px}.grammar-module>summary{padding:13px}}
+@media(max-width:560px){body{padding-bottom:76px}.ph-grid,.manual-grid{grid-template-columns:1fr}.checkin-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.alphabet-grid{grid-template-columns:repeat(4,minmax(0,1fr))}.guide-note{display:block}.guide-note strong{display:block;margin-bottom:3px}.guide-section-head{align-items:flex-start}.guide-video-link{grid-template-columns:auto minmax(0,1fr)}.guide-video-meta{grid-column:2}.topbar{height:auto;min-height:52px;padding:8px 12px;gap:8px}.topbar-left{min-width:0}.topbar-logo{font-size:16px;white-space:nowrap}.topbar-badge{max-width:70px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.user-chip{display:none}.sync-badge{display:inline-block;max-width:72px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.topbar-right{gap:6px}.topbar-guide-btn{height:30px;padding:0 9px}.nav-tabs{position:fixed;left:0;right:0;bottom:0;top:auto;z-index:120;background:white;border-top:1px solid var(--border);box-shadow:0 -8px 24px rgba(23,32,51,0.08);padding:7px 8px calc(7px + env(safe-area-inset-bottom));gap:4px;justify-content:space-between}.nav-tab{flex:1;min-width:0;padding:8px 4px;border-radius:var(--radius-sm);border-bottom:none;font-size:12px;text-align:center}.nav-tab.active{background:var(--blue-bg);color:var(--blue-text);border-bottom:none}.page{padding:10px}.flash-controls{margin-top:10px}.flash-controls summary{padding:11px 12px}.stats-grid{grid-template-columns:repeat(4,1fr);gap:4px;margin-bottom:8px}.stat{padding:7px 4px}.stat-n{font-size:16px}.stat-l{font-size:10px}.review-panel{margin:0 0 10px;padding:10px}.review-grid{grid-template-columns:repeat(3,1fr);gap:5px}.review-metric{padding:7px}.review-n{font-size:15px}.study-mode-bar{margin-bottom:8px}.cat-panel{margin-bottom:10px}.cat-bar{margin-bottom:0}.daily-goal-panel{margin-bottom:0;padding:10px}.goal-setting-row{gap:6px}.flash-study{order:0}.card-wrap{margin-bottom:10px}.card{min-height:460px}.card-face{padding:1rem}.card-back-top{min-height:108px;padding:18px 16px 10px}.card-back-grammar{min-height:166px;padding:14px 18px 16px}.card-example{margin-top:12px;padding-top:10px}.card-stress-word{font-size:30px}.card-stress-word.long-word{font-size:23px}.card-stress-word.very-long-word{font-size:20px}.spk-row{margin:10px 0 8px;gap:6px}.spk,.report-btn{font-size:12px;padding:5px 10px}.card-answer-row{gap:6px;padding:12px 10px 16px}.card-answer-row>button{padding:9px 4px;font-size:12px}.admin-stat-grid,.metric-grid{grid-template-columns:repeat(2,1fr)}.opts{grid-template-columns:1fr}.grammar-hero{padding:19px 16px}.grammar-title{font-size:21px}.grammar-view-controls button{min-height:44px}.grammar-course-grid{grid-template-columns:1fr}.grammar-course>summary{padding:14px}.grammar-course-detail{padding:13px 14px 14px}.grammar-module>summary{padding:13px}}
 @media(max-width:560px){.flash-controls-body{padding:0 10px 10px}}
 @media(max-width:560px){.sync-badge{display:inline-flex;max-width:100px;padding:4px 7px}.sync-badge #sync-badge-text{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}}
 @media(max-width:380px){.topbar-badge{display:none}}
@@ -738,6 +741,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
         <div class="cat-panel">
           <div class="cat-panel-title">当前词书</div>
           <select id="learning-collection-select" aria-label="选择学习词书" onchange="setLearningCollection(this.value)" style="width:100%;padding:9px 10px;border:1px solid var(--border2);border-radius:var(--radius-sm);background:var(--bg);color:var(--text)"></select>
+          <button class="btn-sm" type="button" onclick="browseStudyVocabulary()">浏览当前词书与主题</button>
           <div class="review-note" id="learning-collection-note" style="margin-top:8px">默认学习新闻通用核心，专项术语按需启用。</div>
         </div>
         <div class="cat-panel">
@@ -774,24 +778,23 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
         <span class="grammar-meta-chip" id="grammar-scope-label">按词法与句法编排</span>
       </div>
     </div>
-    <div class="grammar-resource-note">
-      <span aria-hidden="true">说明</span>
-      <span class="grammar-resource-copy">点击专题可以查看结论、核心规则和例句；涉及动词形式时还会显示词缀与构成表。只有配置配套课程的专题才会显示 Bilibili 入口。</span>
-      <button class="grammar-guide-link" type="button" onclick="openPronunciationGuide()">先学字母与拼读 →</button>
-    </div>
     <div id="grammar-loading" class="grammar-load-state">正在加载课程目录...</div>
     <div id="grammar-content" style="display:none">
       <div class="grammar-section-head">
         <div class="grammar-section-title">语法目录</div>
         <div class="grammar-section-count" id="grammar-visible-count" aria-live="polite"></div>
       </div>
+      <div class="grammar-view-controls">
+        <button class="btn-sm" id="grammar-applications-button" type="button" aria-pressed="false" onclick="toggleGrammarApplications()">进阶应用</button>
+        <button class="btn-sm grammar-guide-link" type="button" onclick="openPronunciationGuide()">字母与拼读</button>
+      </div>
       <div class="grammar-search-panel">
         <div class="grammar-search-field">
           <span class="grammar-search-icon" aria-hidden="true">⌕</span>
-          <input class="grammar-search-input" id="grammar-search-input" type="search" autocomplete="off" aria-label="搜索语法专题" placeholder="搜索语法，例如：定冠词、虚拟式、关系从句">
+          <input class="grammar-search-input" id="grammar-search-input" type="search" autocomplete="off" aria-label="搜索语法专题" placeholder="搜索术语或结构，如 pe care、虚拟式">
           <button class="grammar-search-clear" id="grammar-search-clear" type="button" hidden>清除</button>
         </div>
-        <div class="grammar-search-hint">支持中文和罗马尼亚语关键词，搜索专题名称、分类和文字摘要。</div>
+        <div class="grammar-search-hint">可搜中文、罗语结构、例句和配套课标题。</div>
       </div>
       <div class="grammar-module-list" id="grammar-course-list"></div>
     </div>
@@ -971,6 +974,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
     <div class="panel">
       <div class="panel-title"><span>需要关注的词</span><span style="font-size:12px;color:var(--text2)">按错误率和连续答错排序</span></div>
       <div id="hardest-words"></div>
+      <button class="btn-sm" type="button" onclick="switchPage('wrongbook')">复习曾掌握又答错的词</button>
     </div>
     <div class="panel">
       <div class="panel-title"><span>里程碑</span><span style="font-size:12px;color:var(--text2)">学习状态</span></div>
@@ -1117,7 +1121,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
         </div>
         <div class="manual-item">
           <div class="manual-title">查词与加词</div>
-          <div class="manual-text">在“词汇”中搜索中文、罗语、主题或词性，也可把指定词加入今日队列。管理员可从账号菜单进入后台维护词库。</div>
+          <div class="manual-text">在“词汇”中筛选主题或搜索搭配，点“练习筛选结果”可用这些词做一轮测验。只想练一个词时，打开详情点“练这个词”。今日任务有空位时，也可把新词加入学习计划。</div>
         </div>
         <div class="manual-item">
           <div class="manual-title">统计与备份</div>
@@ -1158,12 +1162,13 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
         <select id="list-collection-filter" aria-label="按词书筛选" onchange="resetListPageAndRender()"><option value="all">全部词书</option></select>
         <select id="list-focus-filter" aria-label="按日常进阶主题筛选" onchange="resetListPageAndRender()" hidden><option value="all">全部表达</option></select>
         <select id="list-study-level-filter" aria-label="按进阶级别筛选" onchange="resetListPageAndRender()" hidden>
-          <option value="all">B2 和 C1</option>
-          <option value="B2">B2</option>
-          <option value="C1">C1</option>
+          <option value="all">所有练习层级</option>
+          <option value="B2">B2 练习</option>
+          <option value="C1">C1 练习</option>
         </select>
         <select id="list-topic-filter" aria-label="按主题筛选" onchange="resetListPageAndRender()"><option value="all">全部主题</option></select>
         <select id="list-pos-filter" aria-label="按词性筛选" onchange="resetListPageAndRender()"><option value="all">全部词性</option></select>
+        <button class="btn-sm" id="practice-list-matches" type="button" onclick="practiceListMatches()" disabled>练习筛选结果</button>
         <span class="list-summary" id="list-summary">正在整理词汇…</span>
       </div>
     </div>
@@ -1473,22 +1478,22 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 </div>
 
 <!-- ── JS 文件加载顺序由 ARCHITECTURE.md 和自动检查共同约束 ───── -->
-<script>window.ROMANIAN_VOCAB_APP_VERSION='20261129-alphabet-audio';</script>
-<script src="scheduler.js?v=20261129-alphabet-audio"></script>
-<script src="learning-evidence.js?v=20261129-alphabet-audio"></script>
-<script src="progress-model.js?v=20261129-alphabet-audio"></script>
-<script src="daily-plan.js?v=20261129-alphabet-audio"></script>
-<script src="taxonomy.js?v=20261129-alphabet-audio"></script>
-<script src="content-quality.js?v=20261129-alphabet-audio"></script>
-<script src="romanian-text.js?v=20261129-alphabet-audio"></script>
-<script src="quiz-engine.js?v=20261129-alphabet-audio"></script>
-<script src="study-session.js?v=20261129-alphabet-audio"></script>
-<script src="api.js?v=20261129-alphabet-audio"></script>
-<script src="telemetry.js?v=20261129-alphabet-audio"></script>
-<script src="auth.js?v=20261129-alphabet-audio"></script>
-<script src="study-session-ui.js?v=20261129-alphabet-audio"></script>
-<script src="content-quality-ui.js?v=20261129-alphabet-audio"></script>
-<script src="app.js?v=20261129-alphabet-audio"></script>
-<script src="pwa.js?v=20261129-alphabet-audio"></script>
+<script>window.ROMANIAN_VOCAB_APP_VERSION='20261130-study-flow';</script>
+<script src="scheduler.js?v=20261130-study-flow"></script>
+<script src="learning-evidence.js?v=20261130-study-flow"></script>
+<script src="progress-model.js?v=20261130-study-flow"></script>
+<script src="daily-plan.js?v=20261130-study-flow"></script>
+<script src="taxonomy.js?v=20261130-study-flow"></script>
+<script src="content-quality.js?v=20261130-study-flow"></script>
+<script src="romanian-text.js?v=20261130-study-flow"></script>
+<script src="quiz-engine.js?v=20261130-study-flow"></script>
+<script src="study-session.js?v=20261130-study-flow"></script>
+<script src="api.js?v=20261130-study-flow"></script>
+<script src="telemetry.js?v=20261130-study-flow"></script>
+<script src="auth.js?v=20261130-study-flow"></script>
+<script src="study-session-ui.js?v=20261130-study-flow"></script>
+<script src="content-quality-ui.js?v=20261130-study-flow"></script>
+<script src="app.js?v=20261130-study-flow"></script>
+<script src="pwa.js?v=20261130-study-flow"></script>
 </body>
 </html>

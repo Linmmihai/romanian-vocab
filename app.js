@@ -35,6 +35,7 @@ let grammarTopicContent = {};
 let grammarCoursesLoaded = false;
 let grammarCoursesLoadPromise = null;
 let grammarSearchQuery = '';
+let grammarApplicationsOnly = false;
 
 let qMode = 'zh';     // 测验模式：'zh' | 'ro'
 let qExerciseMode = 'diagnostic'; // diagnostic | translation | listening | dictation | nounPlural | verbConj | stress
@@ -61,6 +62,7 @@ let dailyQueueVersion = 0;
 let reviewPanelMetricsCache = { key: '', metrics: null, validUntil: 0 };
 let studyRefreshTimer = null;
 let listVisibleLimit = 40;
+let quizOrigin = null;
 let listRenderTimer = null;
 
 let editingWordId = null;
@@ -1065,34 +1067,6 @@ const CATEGORY_ORDER = ['全部', ...SUBJECT_CATEGORIES, 'unclassified'];
 function getCategoryLabel(category) {
   return category === '全部' ? '全部主题' : getTopicLabel(category);
 }
-
-const DEXONLINE_VERB_FALLBACK_WORDS = [
-  { zh: '去', ro: 'a merge', ipa: 'a merge', hint: '动词 · 零变位 · dexonline', cat: 'verb' },
-  { zh: '来', ro: 'a veni', ipa: 'a venI', hint: '动词 · 零变位 · dexonline', cat: 'verb' },
-  { zh: '做', ro: 'a face', ipa: 'a face', hint: '动词 · 零变位 · dexonline', cat: 'verb' },
-  { zh: '说', ro: 'a spune', ipa: 'a spune', hint: '动词 · 零变位 · dexonline', cat: 'verb' },
-  { zh: '看', ro: 'a vedea', ipa: 'a vedea', hint: '动词 · 零变位 · dexonline', cat: 'verb' },
-  { zh: '听', ro: 'a auzi', ipa: 'a auzi', hint: '动词 · 零变位 · dexonline', cat: 'verb' },
-  { zh: '吃', ro: 'a mânca', ipa: 'a mâncA', hint: '动词 · 零变位 · dexonline', cat: 'verb' },
-  { zh: '喝', ro: 'a bea', ipa: 'a beA', hint: '动词 · 零变位 · dexonline', cat: 'verb' },
-  { zh: '读', ro: 'a citi', ipa: 'a citi', hint: '动词 · -esc 变位 · dexonline', cat: 'verb' },
-  { zh: '写', ro: 'a scrie', ipa: 'a scrie', hint: '动词 · 零变位 · dexonline', cat: 'verb' },
-  { zh: '学习', ro: 'a învăța', ipa: 'a învăța', hint: '动词 · 零变位 · dexonline', cat: 'verb' },
-  { zh: '工作', ro: 'a lucra', ipa: 'a lucrA', hint: '动词 · 零变位 · dexonline', cat: 'verb' },
-  { zh: '买', ro: 'a cumpăra', ipa: 'a cumpăra', hint: '动词 · 零变位 · dexonline', cat: 'verb' },
-  { zh: '卖', ro: 'a vinde', ipa: 'a vinde', hint: '动词 · 零变位 · dexonline', cat: 'verb' },
-  { zh: '打开', ro: 'a deschide', ipa: 'a deschide', hint: '动词 · 零变位 · dexonline', cat: 'verb' },
-  { zh: '关闭', ro: 'a închide', ipa: 'a închide', hint: '动词 · 零变位 · dexonline', cat: 'verb' },
-  { zh: '等待', ro: 'a aștepta', ipa: 'a aștepta', hint: '动词 · 零变位 · dexonline', cat: 'verb' },
-  { zh: '需要', ro: 'a trebui', ipa: 'a trebui', hint: '动词 · 零变位 · dexonline', cat: 'verb' },
-  { zh: '想要', ro: 'a vrea', ipa: 'a vreA', hint: '动词 · 零变位 · dexonline', cat: 'verb' },
-  { zh: '能够', ro: 'a putea', ipa: 'a putea', hint: '动词 · 零变位 · dexonline', cat: 'verb' },
-  { zh: '知道', ro: 'a ști', ipa: 'a ști', hint: '动词 · 零变位 · dexonline', cat: 'verb' },
-  { zh: '理解', ro: 'a înțelege', ipa: 'a înțelege', hint: '动词 · 零变位 · dexonline', cat: 'verb' },
-  { zh: '帮助', ro: 'a ajuta', ipa: 'a ajuta', hint: '动词 · 零变位 · dexonline', cat: 'verb' },
-  { zh: '开始', ro: 'a începe', ipa: 'a începe', hint: '动词 · 零变位 · dexonline', cat: 'verb' },
-  { zh: '结束', ro: 'a termina', ipa: 'a termina', hint: '动词 · 零变位 · dexonline', cat: 'verb' }
-];
 
 // 熟练度规则
 // unknown  → 从未答题
@@ -2810,6 +2784,14 @@ function getUnseenWords(words = W) {
     });
 }
 
+function getQueueAdmissionLimit() {
+  if (!dailyQueueLoaded || !progressLoaded) return '今日任务加载中';
+  const reserved = new Set([...todayQueue, ...todayQueueCompleted].map(roKey));
+  if (reserved.size >= dailyGoal) return '今日任务已满';
+  const queuedNew = todayQueue.map(getWordByRo).filter(w => w && isUnseenWord(w)).length;
+  return getRemainingDailyNewSlots(queuedNew) ? '' : '今日新词额度已满';
+}
+
 async function addWordToTodayQueue(wordRo) {
   const w = getWordByRo(wordRo);
   if (!w) { showToast('找不到该词条'); return; }
@@ -2821,46 +2803,31 @@ async function addWordToTodayQueue(wordRo) {
     showToast('当前仅引入已核对新词；可切回“全部内容”后加入');
     return;
   }
-  if (!isUnseenWord(w)) { showToast('这个词已经学过，请用智能练习继续巩固'); return; }
-  const selectedKeys = new Set([...todayQueue, ...todayQueueCompleted].map(roKey));
-  const remainingSlots = Math.max(0, dailyGoal - selectedKeys.size);
-  const queuedUnseenCount = todayQueue
-    .map(ro => getWordByRo(ro))
-    .filter(Boolean)
-    .filter(isUnseenWord)
-    .length;
-  if (!remainingSlots) {
-    showToast('今日队列或新词上限已满；调整学习设置后可以继续添加');
-    return;
-  }
-  if (!getRemainingDailyNewSlots(queuedUnseenCount)) {
-    const effectiveLimit = getEffectiveDailyNewLimit();
-    showToast(`今日可引入新词额度为 ${effectiveLimit} 个；请在学习设置中调整每日新词上限`);
-    return;
-  }
   if (roListIncludes(todayQueue, w.ro) && !setHasRo(todayQueueCompleted, w.ro)) {
-    showToast('这个词已在今日队列中');
-    switchPage('flash');
+    openQueuedWord(w);
     return;
   }
+  if (!isUnseenWord(w)) { showToast('这个词已经学过，请用智能练习继续巩固'); return; }
+  const limit = getQueueAdmissionLimit();
+  if (limit) { showToast(limit); return; }
 
   const completed = todayQueue.filter(ro => setHasRo(todayQueueCompleted, ro));
   const open = todayQueue.filter(ro => !setHasRo(todayQueueCompleted, ro) && roKey(ro) !== roKey(w.ro));
   todayQueue = normalizeWordRoList([...completed, w.ro, ...open]);
   setDeleteRo(todayQueueCompleted, w.ro);
   await saveTodayQueue();
-  flashMode = 'today';
+  openQueuedWord(w);
+}
+
+function openQueuedWord(w) {
+  closeWordDetail();
   curCat = '全部';
-  idx = completed.length;
-  flipped = false;
-  flashHistory = [];
-  flashOverrideRo = null;
-  applyFilters();
   buildCats();
-  renderDailyGoal();
-  renderList();
+  setFlashMode('today');
+  const position = filtered.findIndex(word => roKey(word.ro) === roKey(w.ro));
+  if (position >= 0) idx = position;
   switchPage('flash');
-  showToast(`已加入今日队列：${w.zh || w.ro}`);
+  if (position < 0) showToast('这个词已在今日任务中，将按复习顺序出现');
 }
 
 function normalizeCategory(cat) {
@@ -4133,13 +4100,13 @@ function normalizeGrammarSearch(value) {
     .replace(/\s+/g, ' ');
 }
 
-function getVisibleGrammarCourses() {
+function getVisibleGrammarCourses(courses) {
   const normalizedQuery = normalizeGrammarSearch(grammarSearchQuery);
-  if (!normalizedQuery) return grammarCourses;
+  if (!normalizedQuery) return courses;
   const tokens = normalizedQuery.split(' ').filter(Boolean);
   const modules = new Map((Array.isArray(grammarCourseMeta.modules) ? grammarCourseMeta.modules : [])
     .map(module => [String(module?.id || ''), module]));
-  return grammarCourses.filter(course => {
+  return courses.filter(course => {
     const module = modules.get(String(course.module || '')) || {};
     const content = grammarTopicContent[String(course.id || '')] || {};
     const courseVideos = getGrammarCourseVideos(course);
@@ -4155,6 +4122,11 @@ function getVisibleGrammarCourses() {
       content.overview,
       ...(Array.isArray(content.keyPoints) ? content.keyPoints : []),
       ...examples.flatMap(example => [example?.ro, example?.zh]),
+      content.application?.title,
+      content.application?.point,
+      content.application?.prompt,
+      content.application?.answer,
+      ...(content.application?.examples || []).flatMap(example => [example.ro, example.zh]),
       content.paradigm?.title,
       content.paradigm?.note,
       ...paradigmRows.flatMap(row => [row?.label, row?.form, row?.example])
@@ -4174,12 +4146,17 @@ function renderGrammarCourses() {
   const list = document.getElementById('grammar-course-list');
   if (!list) return;
   renderGrammarSearchState();
-  const visible = getVisibleGrammarCourses();
+  const scope = grammarApplicationsOnly
+    ? grammarCourses.filter(course => grammarTopicContent[course.id]?.application)
+    : grammarCourses;
+  const visible = getVisibleGrammarCourses(scope);
   const visibleCount = document.getElementById('grammar-visible-count');
   const hasQuery = Boolean(grammarSearchQuery.trim());
+  const applicationButton = document.getElementById('grammar-applications-button');
+  applicationButton.setAttribute('aria-pressed', String(grammarApplicationsOnly));
   if (visibleCount) visibleCount.textContent = hasQuery
-    ? `找到 ${visible.length} / ${grammarCourses.length} 个专题`
-    : `共 ${grammarCourses.length} 个专题`;
+    ? `找到 ${visible.length} / ${scope.length} 个专题`
+    : `共 ${visible.length} 个专题`;
   if (!visible.length) {
     list.innerHTML = `<div class="grammar-empty">没有找到与“${escapeHtml(grammarSearchQuery.trim())}”相关的语法专题。<br><button class="btn-sm" type="button" style="margin-top:10px" data-clear-grammar-search>清除搜索</button></div>`;
     return;
@@ -4196,8 +4173,7 @@ function renderGrammarCourses() {
     .map(module => ({ ...module, courses: visible.filter(course => String(course.module || 'other') === String(module.id || '')) }))
     .filter(module => module.courses.length)
     .sort((a, b) => Number(a.order || 0) - Number(b.order || 0));
-  const renderCourse = (course, module) => {
-    const order = String(Number(course.order || 0)).padStart(2, '0');
+  const renderCourse = course => {
     const title = String(course.title || '未命名专题');
     const content = grammarTopicContent[String(course.id || '')] || {};
     const overview = String(content.overview || course.summary || '这个专题的文字内容正在整理。');
@@ -4205,6 +4181,23 @@ function renderGrammarCourses() {
     const examples = (Array.isArray(content.examples) ? content.examples : []).filter(example => example?.ro || example?.zh);
     const paradigm = content.paradigm && typeof content.paradigm === 'object' ? content.paradigm : null;
     const paradigmRows = (Array.isArray(paradigm?.rows) ? paradigm.rows : []).filter(row => row?.label || row?.form || row?.example);
+    const drillMode = { 'grammar-009': 'nounPlural', 'grammar-037': 'verbConj' }[course.id];
+    const application = content.application;
+    const applicationBlock = application ? `
+      <section class="grammar-detail-block grammar-application">
+        <h4 class="grammar-detail-label">${escapeHtml(application.title)}</h4>
+        <p class="grammar-course-summary">${escapeHtml(application.point)}</p>
+        <div class="grammar-example-list">${application.examples.map(example => `
+          <div class="grammar-example">
+            <div lang="ro" class="grammar-example-ro">${escapeHtml(example.ro)}</div>
+            <div class="grammar-example-zh">${escapeHtml(example.zh)}</div>
+          </div>`).join('')}</div>
+        <p class="grammar-application-task">${escapeHtml(application.prompt)}</p>
+        <details>
+          <summary>查看参考表达</summary>
+          <p lang="ro">${escapeHtml(application.answer)}</p>
+        </details>
+      </section>` : '';
     const courseVideos = getGrammarCourseVideos(course);
     const contentMeta = [
       keyPoints.length ? `${keyPoints.length} 条规则` : '',
@@ -4227,20 +4220,21 @@ function renderGrammarCourses() {
         <details class="grammar-course" data-grammar-topic="${escapeHtml(course.id || '')}">
           <summary aria-label="查看${escapeHtml(title)}的文字摘要">
             <span class="grammar-course-top">
-              <span class="grammar-course-number">TOPIC ${escapeHtml(order)}</span>
               <span class="grammar-course-tags">
                 ${course.category ? `<span class="grammar-course-tag">${escapeHtml(course.category)}</span>` : ''}
               </span>
             </span>
             <h3 class="grammar-course-title">${escapeHtml(title)}</h3>
             ${contentMeta ? `<span class="grammar-content-meta">${escapeHtml(contentMeta)}</span>` : ''}
-            <span class="grammar-open-hint">查看规则与例句</span>
+            <span class="grammar-open-hint">${application ? escapeHtml(application.title) : '查看规则与例句'}</span>
           </summary>
           <div class="grammar-course-detail">
             <div class="grammar-detail-block">
               <div class="grammar-detail-label">先看结论</div>
               <p class="grammar-course-summary">${escapeHtml(overview)}</p>
             </div>
+            ${drillMode ? `<button class="btn-sm" onclick="practiceFromPage(getLearningCollectionWords(W),'${drillMode}','${getQuizModeName(drillMode)}')">练习${getQuizModeName(drillMode)}</button>` : ''}
+            ${applicationBlock}
             ${keyPoints.length ? `
               <div class="grammar-detail-block">
                 <div class="grammar-detail-label">核心规则</div>
@@ -4271,7 +4265,7 @@ function renderGrammarCourses() {
         </details>`;
   };
   list.innerHTML = visibleModules.map((module, index) => `
-    <details class="grammar-module"${hasQuery || index === 0 ? ' open' : ''}>
+    <details class="grammar-module"${hasQuery || grammarApplicationsOnly || index === 0 ? ' open' : ''}>
       <summary>
         <span class="grammar-module-head">
           <span class="grammar-module-title">${escapeHtml(module.title || '语法模块')}</span>
@@ -4280,10 +4274,15 @@ function renderGrammarCourses() {
         <span class="grammar-course-tag">${module.courses.length} 个专题</span>
       </summary>
       <div class="grammar-module-body">
-        <div class="grammar-course-grid">${module.courses.map(course => renderCourse(course, module)).join('')}</div>
+        <div class="grammar-course-grid">${module.courses.map(renderCourse).join('')}</div>
       </div>
     </details>
   `).join('');
+}
+
+function toggleGrammarApplications() {
+  grammarApplicationsOnly = !grammarApplicationsOnly;
+  renderGrammarCourses();
 }
 
 function setGrammarSearchQuery(value) {
@@ -4303,10 +4302,7 @@ document.addEventListener('click', (event) => {
 });
 
 async function loadGrammarCourses() {
-  if (grammarCoursesLoaded) {
-    renderGrammarCourses();
-    return grammarCourses;
-  }
+  if (grammarCoursesLoaded) return grammarCourses;
   if (grammarCoursesLoadPromise) return grammarCoursesLoadPromise;
   const loading = document.getElementById('grammar-loading');
   const content = document.getElementById('grammar-content');
@@ -4319,7 +4315,7 @@ async function loadGrammarCourses() {
     try {
       const [courseResponse, contentResponse] = await Promise.all([
         fetch('./data/grammar-courses.json?v=20260716-grammar-content', { cache: 'reload' }),
-        fetch('./data/grammar-content.json?v=20260716-grammar-content', { cache: 'reload' })
+        fetch('./data/grammar-content.json?v=20261129-grammar-review', { cache: 'reload' })
       ]);
       if (!courseResponse.ok) throw new Error(`Course catalog HTTP ${courseResponse.status}`);
       if (!contentResponse.ok) throw new Error(`Grammar content HTTP ${contentResponse.status}`);
@@ -4370,6 +4366,10 @@ function openPronunciationGuide() {
 }
 
 function switchPage(p) {
+  if (p !== 'guide' && document.getElementById('page-guide')?.classList.contains('active')) {
+    document.getElementById('guide-alphabet-audio')?.pause();
+    window.speechSynthesis?.cancel();
+  }
   if (p !== 'flash') window.RomanianVocabStudySessionUI?.onCardRendered(null);
   if (p !== 'quiz' && isQuizInProgress()) {
     stopQuizAudio();
@@ -5902,7 +5902,7 @@ async function speakGuidePronunciation(text, label, sourceEl = null, ttsText = '
   }
   speechSynthesis.cancel();
   const voices = await waitForSpeechVoices();
-  if (lessonAudio && !lessonAudio.paused) return;
+  if (!document.getElementById('page-guide').classList.contains('active') || (lessonAudio && !lessonAudio.paused)) return;
   const preferredVoice = voices.find(v => v.lang.toLowerCase() === lang.toLowerCase()) ||
     voices.find(v => v.lang.toLowerCase().startsWith(lang.split('-')[0].toLowerCase()));
   if (lang.startsWith('ro') && !preferredVoice) {
@@ -6402,6 +6402,7 @@ function isQuizInProgress() {
 }
 
 function resetQuizSession() {
+  quizOrigin = null;
   stopQuizAudio();
   qStarted = false;
   qList = [];
@@ -6647,9 +6648,9 @@ function parseNounPlural(w) {
 
 function parseVerbClass(w) {
   if (isGrammarUnverified(w)) return null;
-  const grammar = getGrammarInfo(w);
-  const m = grammar.match(/动词\s*·\s*(.+)$/);
-  return m ? m[1].replace(/\s*·\s*dexonline\s*$/i, '').trim() : null;
+  const grammar = normalizeGrammarData(null, w);
+  const conjugation = grammar.part_of_speech === 'verb' && grammar.conjugation;
+  return /^(I|II|III|IV)$/.test(conjugation || '') ? `第 ${conjugation} 变位` : null;
 }
 
 
@@ -6657,10 +6658,14 @@ function getVerifiedStressValue(w) {
   const stress = getStressDisplay(w);
   if (stress.note || !stress.text) return null;
   const spelling = String(w?.ro || '').toLocaleLowerCase('ro');
-  if (!/^\p{L}+(?:-\p{L}+)*$/u.test(spelling)) return null;
+  const isInfinitive = w?.part_of_speech === 'verb' && w?.unit_type === 'word';
+  const wordForm = isInfinitive ? spelling.replace(/^a (?:se )?/, '') : spelling;
+  if (!/^\p{L}+(?:-\p{L}+)*$/u.test(wordForm)) return null;
   const source = normalizeStressText(stress.text);
   if (source.toLocaleLowerCase('ro') !== spelling) return null;
-  const markers = [...source].filter(char => /[A-ZĂÂÎȘȚ]/.test(char));
+  const prefixLength = spelling.length - wordForm.length;
+  if (source.slice(0, prefixLength) !== spelling.slice(0, prefixLength)) return null;
+  const markers = [...source.slice(prefixLength)].filter(char => /[A-ZĂÂÎȘȚ]/.test(char));
   return markers.length === 1 && isRoVowel(markers[0]) ? source : null;
 }
 
@@ -6696,9 +6701,8 @@ function getMistakeTip(w, context = {}) {
   return '系统已经记录这次错误，并会在智能练习里提高这个词的优先级。';
 }
 
-function buildExercisePool() {
-  const scoped = getQuizEligiblePool();
-  if (qExerciseMode === 'nounPlural') {
+function buildExercisePool(scoped = getQuizEligiblePool(), mode = qExerciseMode) {
+  if (mode === 'nounPlural') {
     const verified = scoped.map(w => ({ w, answer: parseNounPlural(w) })).filter(x => x.answer);
     const answers = [...new Set(verified.map(x => x.answer))];
     return verified.map(({ w, answer }) => ({
@@ -6710,15 +6714,8 @@ function buildExercisePool() {
       options: [answer, ...shuffleGroup(answers.filter(a => a !== answer)).slice(0, 3)]
     })).filter(x => x.options.length >= 2);
   }
-  if (qExerciseMode === 'verbConj') {
-    const verbScoped = curCat === '全部' || curCat === 'verb'
-      ? [
-          ...scoped,
-          ...DEXONLINE_VERB_FALLBACK_WORDS.filter(fallback =>
-            !scoped.some(w => lowerRo(w.ro).replace(/^a\s+/, '') === lowerRo(fallback.ro).replace(/^a\s+/, '')))
-        ]
-      : scoped;
-    const verified = verbScoped.map(w => ({ w, answer: parseVerbClass(w) })).filter(x => x.answer);
+  if (mode === 'verbConj') {
+    const verified = scoped.map(w => ({ w, answer: parseVerbClass(w) })).filter(x => x.answer);
     const answers = [...new Set(verified.map(x => x.answer))];
     return verified.map(({ w, answer }) => ({
       word: w,
@@ -6729,13 +6726,13 @@ function buildExercisePool() {
       options: [answer, ...shuffleGroup(answers.filter(a => a !== answer)).slice(0, 3)]
     })).filter(x => x.options.length >= 2);
   }
-  if (qExerciseMode === 'stress') {
+  if (mode === 'stress') {
     return scoped.map(w => {
       const answer = getVerifiedStressValue(w);
       if (!answer) return null;
       const spelling = answer.toLocaleLowerCase('ro');
       const options = [];
-      for (let index = 0; index < spelling.length; index++) {
+      for (let index = spelling.lastIndexOf(' ') + 1; index < spelling.length; index++) {
         const char = spelling[index];
         if (isRoVowel(char)) {
           options.push(spelling.slice(0, index) + char.toLocaleUpperCase('ro') + spelling.slice(index + 1));
@@ -6814,16 +6811,18 @@ function showQuizSetup() {
         <button class="qsize-btn${qSize===0?' active':''}" aria-pressed="${qSize===0}" data-n="0" onclick="setQSize(0)">全部(${pool.length}题)</button>
       </div>
       ${qSize === 0 ? `<div class="quiz-all-warning">全部题量较大，建议先完成 20–100 题的短测验。</div>` : ''}
-      ${pool.length ? `<button class="btn-primary" style="max-width:220px;margin:0 auto" onclick="startQuiz()">${escapeHtml(primaryTitle)}</button>` : `<div class="empty-state">${qPracticeScope === 'spelling' ? '当前词书、主题和难度下没有待复习的拼写。' : '当前模式没有足够的已核对数据。请先由管理员核对词条。'}</div>`}
+      ${pool.length ? `<button class="btn-primary" style="max-width:220px;margin:0 auto" onclick="startQuiz()">${escapeHtml(primaryTitle)}</button>` : `<div class="empty-state">${qPracticeScope === 'spelling' ? '当前词书、主题和难度下没有待复习的拼写。' : '当前范围没有可用题目。可在“专项练习与范围”中调整题型、范围或难度。'}</div>`}
     </div>`;
   syncQuizControls();
 }
 
-function startQuiz() {
+function startQuiz(context = null) {
   invalidateQuizPracticePool();
+  const candidates = context ? context.words : getQuizEligiblePool();
   const activePool = ['diagnostic', 'translation', 'listening', 'dictation'].includes(qExerciseMode)
-    ? getQuizEligiblePool()
-    : buildExercisePool();
+    ? candidates
+    : (context?.exercises || buildExercisePool(candidates));
+  quizOrigin = context;
   if (!activePool.length) { showToast('当前模式没有可测验的词'); return; }
   qDiagnosticCoverage = null;
   if (qExerciseMode === 'diagnostic') {
@@ -6879,7 +6878,7 @@ function renderQuizHeader() {
   const summary = summarizeQuizResults(qRoundResults);
   return `
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;font-size:13px;color:var(--text2)">
-      <span>第 ${qIdx + 1} / ${qList.length} 题 · ${getQuizDifficultyLabel()}</span>
+      <span>第 ${qIdx + 1} / ${qList.length} 题 · ${escapeHtml(quizOrigin?.label || getQuizDifficultyLabel())}</span>
       <span>${summary.total ? `本轮 ${summary.percent}%` : '尚未计分'}</span>
     </div>
     <div style="background:var(--bg3);border-radius:99px;height:6px;margin-bottom:1rem;overflow:hidden">
@@ -6888,7 +6887,7 @@ function renderQuizHeader() {
 }
 
 function getQuizAnswerOptions(answer, direction) {
-  const primaryPool = getQuizEligiblePool();
+  const primaryPool = quizOrigin?.words || getQuizEligiblePool();
   let fallbackPool = filterWordsByDifficulty(getLearningCollectionWords(W), qDifficulty);
   if (qExerciseMode === 'diagnostic') fallbackPool = fallbackPool.filter(isAssessmentEligible);
   const distractors = buildDistractors(answer, [...primaryPool, ...fallbackPool], { count: 3, direction });
@@ -7131,6 +7130,7 @@ function showResult(options = {}) {
         <div class="result-next-text">${escapeHtml(nextText)}</div>
       </div>
       <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap">
+        ${quizOrigin && quizOrigin.page !== 'flash' ? `<button class="restart-btn" onclick="switchPage(quizOrigin.page)">返回${escapeHtml(quizOrigin.pageLabel)}</button>` : ''}
         ${primaryAction}
         <button class="restart-btn" onclick="switchPage('flash')">返回学习</button>
       </div>
@@ -7402,10 +7402,19 @@ function renderStudyCoach(summary, logs = []) {
 }
 
 function startCoachAction(kind, arg = '') {
-  if (kind === 'due') { setPracticeScope('due'); switchPage('quiz'); return; }
-  if (kind === 'weak') { setPracticeScope('weak'); switchPage('quiz'); return; }
+  if (kind === 'due') {
+    practiceFromPage(getRemainingDueReviewWords(W), 'translation', '到期复习');
+    return;
+  }
+  if (kind === 'weak') {
+    practiceFromPage(getWeakLearningWords(getLearningCollectionWords(W)), 'translation', '学习中');
+    return;
+  }
   if (kind === 'today') { setFlashMode('today'); switchPage('flash'); return; }
-  if (kind === 'cat') { setCat(arg); switchPage('flash'); return; }
+  if (kind === 'cat') {
+    practiceFromPage(getLearningCollectionWords(W).filter(w => w.cat === arg), 'translation', getCategoryLabel(arg));
+    return;
+  }
   switchPage('quiz');
   startDefaultSmartQuiz();
 }
@@ -7678,6 +7687,7 @@ function renderHardestWords() {
         <div class="hard-meta">${escapeHtml(getClassificationSummary(w, { includeUnit: true }))} · 累计答错 ${s.wrong} 次 · 连续答错 ${s.streak}</div>
       </div>
       <div class="hard-score">错误率 ${rate}%</div>
+      <button class="btn-sm" onclick="openWordDetail(decodeURIComponent('${encodedArg(w.ro)}'))">详情</button>
     </div>`;
   }).join('') : '<div class="empty-state">暂时没有薄弱词记录</div>';
 }
@@ -7809,7 +7819,7 @@ function renderWordDetail(w) {
   const s = getDifficultScore(w);
   const stress = getStressDisplay(w);
   const example = getSyncExampleSentence(w);
-  const canQueue = isUnseenWord(w) && !(roListIncludes(todayQueue, w.ro) && !setHasRo(todayQueueCompleted, w.ro));
+
   const hasProgress = hasWordProgress(p);
   const grammar = getGrammarInfo(w);
   const auxiliaryLabels = getAuxiliaryLabels(w);
@@ -7818,8 +7828,8 @@ function renderWordDetail(w) {
     ['词性', getPartOfSpeechLabel(normalizePartOfSpeech(w.part_of_speech, w))],
     ['词汇单位', getUnitTypeLabel(normalizeUnitType(w.unit_type, w, w.part_of_speech))],
     ['语法', grammar],
-    ...(w.grammar_data?.study_group ? [['日常进阶', `${w.grammar_data.study_level} · ${w.grammar_data.study_group}`]] : []),
-    ...(w.cefr && !w.grammar_data?.study_group ? [['CEFR', w.cefr]] : []),
+    ...(w.grammar_data?.study_group ? [['练习分级', `${w.grammar_data.study_level} · ${w.grammar_data.study_group}`]] : []),
+    ...(w.cefr ? [['词条级别', w.cefr]] : []),
     ...(w.register ? [['语域', getRegisterLabel(w.register)]] : []),
     ...(hasProgress
       ? [
@@ -7854,8 +7864,8 @@ function renderWordDetail(w) {
     <div class="detail-actions">
       <button class="btn-sm" onclick="speakDetailWord(1)">正常播放</button>
       <button class="btn-sm" onclick="speakDetailWord(0.45)">慢速播放</button>
-      ${canQueue ? `<button class="btn-sm" style="border-color:var(--blue);color:var(--blue-text)" onclick="closeWordDetail();addWordToTodayQueue(decodeURIComponent('${encodedArg(w.ro)}'))">加入今日</button>` : ''}
-      <button class="btn-sm" onclick="closeWordDetail();switchPage('quiz')">去测验</button>
+      ${listQueueAction(w)}
+      <button class="btn-sm" onclick="practiceDetailWord()">练这个词</button>
     </div>`;
 }
 
@@ -8125,22 +8135,60 @@ function renderListUsage(w, practice) {
   return `<details class="word-use"><summary>例句与用法</summary>${answer}</details>`;
 }
 
-function listQueueAction(w) {
+function practiceFromPage(words, mode, label) {
+  if (isQuizInProgress()) {
+    closeWordDetail();
+    switchPage('quiz');
+    showToast('已回到进行中的测验。结束本轮后即可开始所选练习。');
+    return;
+  }
+  const candidates = filterWordsForContentScope(words.filter(w => w?.ro && w.zh), learningContentScope, {
+    shouldRetain: shouldRetainWordInTrustedScope
+  });
+  const exercises = mode === 'translation' ? null : buildExercisePool(candidates, mode);
+  if (!(exercises || candidates).length) {
+    showToast('当前内容范围内没有可练习的词');
+    return;
+  }
+  const page = document.querySelector('.page.active').id.slice(5);
+  const pageLabel = { list: '词汇', grammar: '语法', stats: '统计', flash: '学习' }[page] || '学习';
+  closeWordDetail();
+  configureQuiz({ mode, direction: 'zh', difficulty: 'standard', scope: 'all', size: 20 }, { navigate: true });
+  startQuiz({ words: candidates, exercises, page, pageLabel, label });
+}
+
+function practiceDetailWord() {
+  practiceFromPage([getWordByRo(detailWordRo)], 'translation', '词条练习');
+}
+
+function practiceListMatches() {
+  // Search rendering is debounced; take the current controls at click time.
+  practiceFromPage(renderList(), 'translation', '所选词汇');
+}
+
+function browseStudyVocabulary() {
+  resetListFilters();
+  document.getElementById('list-collection-filter').value = learningCollectionId;
+  document.getElementById('list-topic-filter').value = curCat === '全部' ? 'all' : curCat;
+  switchPage('list');
+}
+
+function listQueueAction(w, limit = getQueueAdmissionLimit()) {
+  if (wordMatchesActiveLearningScope(w) && roListIncludes(todayQueue, w.ro) && !setHasRo(todayQueueCompleted, w.ro)) {
+    return `<button class="queue-btn" onclick="addWordToTodayQueue(decodeURIComponent('${encodedArg(w.ro)}'))">打开今日任务</button>`;
+  }
   if (!isUnseenWord(w)) return '';
   if (!wordMatchesLearningCollection(w, learningCollectionId)) {
-    if (w.grammar_data?.study_group) {
-      return `<button class="queue-btn" onclick="setLearningCollection('scenario_phrasebook')">切换到生活场景词书</button>`;
-    }
-    const collection = w.learning_track === 'specialist' ? w.specialist_book : w.learning_track;
-    return `<span class="word-queued">请先切换到${escapeHtml(getLearningCollectionLabel(collection))}</span>`;
+    const collection = w.grammar_data?.study_group ? 'scenario_phrasebook'
+      : (w.learning_track === 'specialist' ? w.specialist_book : w.learning_track);
+    if (!wordMatchesLearningCollection(w, collection)) return '';
+    return `<button class="queue-btn" onclick="closeWordDetail();setLearningCollection(decodeURIComponent('${encodedArg(collection)}'))">切换到${escapeHtml(getLearningCollectionLabel(collection))}</button>`;
   }
   if (learningContentScope === 'trusted' && !isTrustedWord(w)) {
     return '<span class="word-queued">待核对，暂不加入新词</span>';
   }
-  if (roListIncludes(todayQueue, w.ro) && !setHasRo(todayQueueCompleted, w.ro)) {
-    return '<span class="word-queued">今日队列</span>';
-  }
-  return `<button class="queue-btn" onclick="addWordToTodayQueue(decodeURIComponent('${encodedArg(w.ro)}'))">加入学习</button>`;
+  if (limit) return `<span class="word-queued">${escapeHtml(limit)}</span>`;
+  return `<button class="queue-btn" onclick="addWordToTodayQueue(decodeURIComponent('${encodedArg(w.ro)}'))">加入今日任务</button>`;
 }
 
 function ensureListTaxonomyFilters() {
@@ -8219,10 +8267,11 @@ function loadMoreWords() {
 
 function renderList() {
   const list = document.getElementById('word-list');
-  if (!list) return;
+  if (!list) return [];
   if (!W.length) {
     list.innerHTML = '<div class="empty-state">词库正在加载，请稍候…</div>';
-    return;
+    document.getElementById('practice-list-matches').disabled = true;
+    return [];
   }
   ensureListTaxonomyFilters();
   const q = vocabularySearchKey(document.getElementById('search-input')?.value);
@@ -8268,6 +8317,7 @@ function renderList() {
     if (labels.some(value => vocabularySearchKey(value).includes(q))) relatedMatches.push(w);
   }
   const f = [...directMatches, ...relatedMatches];
+  document.getElementById('practice-list-matches').disabled = !f.length;
   const editBtns = (w) => userRole === 'admin'
     ? `<details class="word-actions">
          <summary aria-label="词条操作">⋯</summary>
@@ -8278,6 +8328,7 @@ function renderList() {
        </details>`
     : '';
   const visible = f.slice(0, listVisibleLimit);
+  const queueLimit = getQueueAdmissionLimit();
   list.innerHTML = visible.map(w => {
     const lv = getProgressLevel(w.ro);
     const stress = getStressDisplay(w);
@@ -8299,7 +8350,7 @@ function renderList() {
         <div class="word-cat">${escapeHtml(getPartOfSpeechLabel(normalizePartOfSpeech(w.part_of_speech, w)))}</div>`}
         <span style="font-size:10px;padding:2px 7px;border-radius:99px;background:${LEVEL_BG[lv]};color:${LEVEL_TC[lv]};white-space:nowrap">${getLevelLabel(w.ro)}</span>
         <button class="queue-btn" onclick="openWordDetail(decodeURIComponent('${encodedArg(w.ro)}'))">详情</button>
-        ${listQueueAction(w)}
+        ${listQueueAction(w, queueLimit)}
         ${editBtns(w)}
       </div>
       ${focused ? renderListUsage(w, false) : ''}
@@ -8315,6 +8366,7 @@ function renderList() {
     loadMore.style.display = visible.length < f.length ? 'block' : 'none';
     loadMore.textContent = `再显示 ${Math.min(40, f.length - visible.length)} 条`;
   }
+  return f;
 }
 
 function getMissingIpaWords() {

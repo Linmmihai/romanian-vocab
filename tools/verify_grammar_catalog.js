@@ -30,6 +30,9 @@ assert.strictEqual(linkedTopics.length, 24, 'the current high-confidence Bilibil
 assert.strictEqual(linkedVideos.length, 34, 'combined and multi-part courses must keep all 34 topic associations');
 assert.strictEqual(new Set(linkedVideos.map(video => video.url)).size, 30, 'the mapping must retain all 30 distinct public course videos');
 
+const applicationTopics = Object.values(content.topics).filter(detail => detail.application);
+assert.strictEqual(applicationTopics.length, 8, 'the applied grammar track must have eight topics');
+
 for (const module of catalog.modules) {
   assert(module.id && module.title && module.summary && module.readingGuide, `grammar module ${module.id || '(unknown)'} is incomplete`);
 }
@@ -54,6 +57,14 @@ for (const topic of catalog.courses) {
   assert(detail.keyPoints.every(point => typeof point === 'string' && point.length >= 8), `grammar topic ${topic.id} has an incomplete key point`);
   assert(Array.isArray(detail.examples) && detail.examples.length >= 1, `grammar topic ${topic.id} needs at least one example`);
   assert(detail.examples.every(example => example && example.ro && example.zh), `grammar topic ${topic.id} examples need Romanian and Chinese text`);
+  if (detail.application) {
+    const application = detail.application;
+    assert(application.title && application.point && application.prompt && application.answer,
+      `applied grammar topic ${topic.id} needs guidance, a task and a reference answer`);
+    assert(Array.isArray(application.examples) && application.examples.length >= 1 &&
+      application.examples.every(example => example.ro && example.zh),
+      `applied grammar topic ${topic.id} needs bilingual examples`);
+  }
   if (topic.module === 'verb-system') {
     assert(detail.paradigm && Array.isArray(detail.paradigm.rows), `verb topic ${topic.id} needs a conjugation or construction table`);
     assert(detail.paradigm.rows.length >= 3, `verb topic ${topic.id} needs a useful conjugation or construction table`);
