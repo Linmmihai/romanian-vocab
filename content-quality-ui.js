@@ -39,7 +39,7 @@
 
   function scopeSummaryText(summary) {
     if (!summary) return '';
-    const base = `本词书已核对 ${summary.trustedCount}/${summary.totalCount} 个。`;
+    const base = `本课程已核对 ${summary.trustedCount}/${summary.totalCount} 个。`;
     if (summary.scope !== 'trusted') return `${base}全部内容可进入新词。`;
     if (!summary.trustedCount) {
       const retained = summary.retainedProgressCount
@@ -59,13 +59,13 @@
     ensureStyles(documentRef);
     let container = documentRef.getElementById('learning-content-scope-control');
     if (!container) {
-      const anchor = documentRef.getElementById('learning-collection-note');
+      const anchor = documentRef.getElementById('path-pref-note');
       if (!anchor?.parentNode) return null;
       container = documentRef.createElement('div');
       container.id = 'learning-content-scope-control';
       container.className = 'content-scope-control';
       container.innerHTML = `
-        <div class="cat-panel-title">内容范围</div>
+        <div class="cat-panel-title">新词质量要求</div>
         <select id="learning-content-scope-select" aria-label="选择学习内容范围">
           ${quality.CONTENT_SCOPE_OPTIONS.map(option => `<option value="${escapeHtml(option.value)}">${escapeHtml(option.label)}</option>`).join('')}
         </select>

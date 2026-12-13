@@ -1,5 +1,5 @@
 const CACHE_PREFIX = 'ro-vocab-pwa-';
-const CACHE_NAME = 'ro-vocab-pwa-v59-graded-paths';
+const CACHE_NAME = 'ro-vocab-pwa-v60-simple-study';
 const APP_SHELL_PATHS = [
   './',
   './index.html',

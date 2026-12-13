@@ -11,6 +11,8 @@ async function enterOfflineApp(page) {
 test('日常进阶表达可分组浏览，词条显示用法和已核对的重音', async ({ page }) => {
   await enterOfflineApp(page);
   await page.locator('.nav-tab[data-page="list"]').click();
+  await page.check('#list-all');
+  await page.click('#filter-caption');
   const focus = page.locator('#list-focus-filter');
   await focus.selectOption('daily');
   await expect(page.locator('#list-summary')).toContainText('找到 153 个');
@@ -68,7 +70,9 @@ test('进阶入口支持级别筛选、搭配搜索和先练表达', async ({ pa
   await page.setViewportSize({ width: 390, height: 844 });
   await enterOfflineApp(page);
   await page.locator('.nav-tab[data-page="list"]').click();
-  await page.getByRole('button', { name: '日常进阶 B2–C1' }).click();
+  await page.check('#list-all');
+  await page.click('#filter-caption');
+  await page.locator('#list-focus-filter').selectOption('daily');
   const level = page.getByRole('combobox', { name: '按进阶级别筛选' });
   await level.selectOption('B2');
   await expect(page.locator('#list-summary')).toContainText('找到 88 个');
@@ -1150,8 +1154,7 @@ test('reviewed core phrases are prioritized ahead of unreviewed frequency cards'
 
 test('default study uses the news core and specialist books stay opt-in', async ({ page }) => {
   await enterOfflineApp(page);
-  await expect(page.locator('#learning-collection-select')).toHaveValue('news_core');
-  await expect(page.locator('#learning-collection-note')).toContainText('默认课程');
+  await expect(page.locator('#course-name')).toHaveText('新闻通用核心');
 
   const coreState = await page.evaluate(() => ({
     collection: learningCollectionId,
@@ -1171,11 +1174,13 @@ test('default study uses the news core and specialist books stay opt-in', async 
     invalidQueueCards: 0
   });
 
-  await page.locator('details.flash-controls > summary').click();
-  await expect(page.locator('#learning-collection-select')).toBeVisible();
-  await page.locator('#learning-collection-select').selectOption('specialist_science_technology');
-  await expect(page.locator('#learning-collection-select')).toHaveValue('specialist_science_technology');
-  await expect(page.locator('#learning-collection-note')).toContainText('科学、工程、AI 和网络技术');
+  await page.click('#course-switch');
+  await page.locator('#course-options summary').click();
+  await expect(page.locator('dialog [data-course="news_core"]')).toContainText('默认课程');
+  const science = page.locator('dialog [data-course="specialist_science_technology"]');
+  await expect(science).toContainText('科学、工程、AI 和网络技术');
+  await science.click();
+  await expect(page.locator('#course-name')).toHaveText('科技与工程');
   const specialistState = await page.evaluate(() => ({
     collection: learningCollectionId,
     count: getLearningCollectionWords(W).length,
@@ -1224,6 +1229,8 @@ test('manual sync snapshot preserves the selected collection', async ({ page }) 
 test('vocabulary list filters topic and part of speech independently', async ({ page }) => {
   await enterOfflineApp(page);
   await page.locator('.nav-tab[data-page="list"]').click();
+  await page.check('#list-all');
+  await page.click('#filter-caption');
   await page.locator('#list-topic-filter').selectOption('history_culture_arts');
   await page.locator('#list-pos-filter').selectOption('noun');
   await page.locator('#search-input').fill('工业革命');
@@ -1585,10 +1592,12 @@ test('review mode does not auto-start new cards when the new-card limit is zero'
 test('词条与筛选练习使用所选词，计分后可回到原筛选', async ({ page }) => {
   await enterOfflineApp(page);
   await page.locator('.nav-tab[data-page="list"]').click();
+  await page.check('#list-all');
+  await page.click('#filter-caption');
   await page.locator('#list-focus-filter').selectOption('daily');
   await page.locator('#search-input').fill('a pune la suflet');
   await expect(page.locator('.word-row')).toHaveCount(1);
-  const bookBefore = await page.locator('#learning-collection-select').inputValue();
+  const bookBefore = await page.locator('#course-switch').getAttribute('data-course');
   await page.locator('.word-row').getByRole('button', { name: '详情' }).click();
   await page.getByRole('button', { name: '练这个词' }).click();
   await expect(page.locator('#quiz-area')).toContainText('第 1 / 1 题 · 词条练习');
@@ -1602,7 +1611,7 @@ test('词条与筛选练习使用所选词，计分后可回到原筛选', async
   await page.getByRole('button', { name: '练习筛选结果' }).click();
   await expect(page.locator('#quiz-area')).toContainText('第 1 / 20 题 · 所选词汇');
   expect(await page.evaluate(() => qList.every(word => word.grammar_data.study_level === 'C1'))).toBe(true);
-  await expect(page.locator('#learning-collection-select')).toHaveValue(bookBefore);
+  await expect(page.locator('#course-switch')).toHaveAttribute('data-course',bookBefore);
   await page.locator('.nav-tab[data-page="list"]').click();
   await page.getByRole('button', { name: '练习筛选结果' }).click();
   await expect(page.locator('#quiz-area')).toContainText('第 1 / 20 题');
@@ -1621,16 +1630,16 @@ test('语法专题进入对应测验，返回仍能看到原专题', async ({ pa
   await expect(topic.getByRole('button', { name: '练习动词变位' })).toBeVisible();
 });
 
-test('学习页的词书和主题可带入词汇，已排入今日的词能直接打开', async ({ page }) => {
+test('词汇默认跟随学习课程，按主题查词可打开今日任务', async ({ page }) => {
   await enterOfflineApp(page);
   const target = await page.evaluate(() => filtered.find(w => roListIncludes(todayQueue, w.ro)));
   expect(target?.ro).toBeTruthy();
-  const settings = page.locator('details').filter({ has: page.locator('#learning-collection-select') }).first();
-  await settings.locator('summary').first().click();
-  await page.evaluate(cat => setCat(cat), target.cat);
-  await page.getByRole('button', { name: '浏览当前词书与主题' }).click();
+  await page.locator('.nav-tab[data-page="list"]').click();
+  await expect(page.locator('#list-course')).toHaveText(await page.locator('#course-name').textContent());
+  await expect(page.locator('#list-all')).not.toBeChecked();
+  await page.click('#filter-caption');
+  await page.locator('#list-topic-filter').selectOption(target.cat);
   await expect(page.locator('#list-topic-filter')).toHaveValue(target.cat);
-  await expect(page.locator('#list-collection-filter')).toHaveValue(await page.locator('#learning-collection-select').inputValue());
   await page.locator('#search-input').fill(target.ro);
   const row = page.locator('.word-row').filter({ has: page.getByText(target.ro, { exact: true }).first() });
   await row.first().getByRole('button', { name: '打开今日任务' }).click();

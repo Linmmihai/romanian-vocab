@@ -94,12 +94,6 @@
     return callFirst(['getCurrentWord', 'getCurrentFlashWord'], null);
   }
 
-  function getQuantityGoals() {
-    const goal = Number(callFirst(['getDailyGoal'], root.document?.getElementById('goal-input')?.value || 200)) || 200;
-    const cap = Number(callFirst(['getDailyNewLimit'], root.document?.getElementById('new-limit-input')?.value || 30));
-    return { goal, cap: Number.isFinite(cap) ? cap : 30 };
-  }
-
   function formatClock(ms) {
     const total = Math.max(0, Math.ceil((Number(ms) || 0) / 1000));
     const minutes = Math.floor(total / 60);
@@ -113,7 +107,7 @@
     style.id = STYLE_ID;
     style.textContent = `
       .study-session-panel{background:#fff;border:1px solid var(--border,#e2e0d8);border-radius:var(--radius,10px);padding:12px 14px;margin-bottom:12px;box-shadow:var(--shadow,0 1px 3px rgba(23,32,51,.08))}
-      .study-session-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:9px}
+      .study-session-head{display:flex;align-items:center;justify-content:space-between;gap:10px}.study-session-body:not(:empty){margin-top:9px}
       .study-session-title{font-size:14px;font-weight:850;color:var(--text,#172033)}
       .study-session-mode{display:flex;gap:4px;background:var(--bg2,#f4f4f1);padding:3px;border-radius:8px}
       .study-session-mode button{border:0;background:transparent;color:var(--text2,#64748b);padding:5px 9px;border-radius:6px;font-size:12px;cursor:pointer}
@@ -128,7 +122,7 @@
       .study-session-metric b{display:block;color:var(--text,#172033);font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
       .study-session-note{margin-top:7px;color:var(--text2,#64748b)}
       .study-session-note.attention{color:var(--yellow-text,#92400e);font-weight:700}
-      @media(max-width:480px){.study-session-head{align-items:flex-start;flex-direction:column}.study-session-metrics{grid-template-columns:1fr 1fr}.study-session-metric:last-child{grid-column:1/-1}}
+      @media(max-width:480px){.study-session-head{flex-wrap:wrap}.study-session-metrics{grid-template-columns:1fr 1fr}.study-session-metric:last-child{grid-column:1/-1}}
     `;
     root.document.head.appendChild(style);
   }
@@ -165,7 +159,6 @@
     if (!ensureContext() || !mount()) return;
     const view = Session.getView(state, { now: now(), visible: isVisible(), remainingReviewCount: getRemainingReviews() });
     const pace = Session.estimatePace(samples);
-    const quantity = getQuantityGoals();
     const timeOptions = Session.ALLOWED_MINUTES.map(minutes => `<option value="${minutes}"${minutes === state.selectedMinutes ? ' selected' : ''}>${minutes} 分钟</option>`).join('');
     const inTimeMode = view.mode === Session.MODES.TIME;
     const active = view.status === Session.STATUSES.ACTIVE;
@@ -181,11 +174,7 @@
           <button type="button" data-session-mode="time" class="${inTimeMode ? 'active' : ''}" aria-pressed="${inTimeMode}">时间预算</button>
         </div>
       </div>
-      <div class="study-session-body">
-        ${!inTimeMode ? `
-          <div>每日通过目标 ${quantity.goal} 个，新词上限 ${quantity.cap} 个；沿用原有每日计划。</div>
-          <div class="study-session-note">时间预算关闭，不限制当前答题。</div>
-        ` : `
+      <div class="study-session-body">${!inTimeMode ? '' : `
           <div class="study-session-row">
             <label for="study-session-minutes">本次时长</label>
             <select id="study-session-minutes" aria-label="本次学习时长">${timeOptions}</select>
@@ -200,8 +189,7 @@
           </div>
           <div class="study-session-note ${view.status === Session.STATUSES.PAUSED ? 'attention' : ''}">${statusText(view)} · ${active ? `剩余 ${formatClock(view.remainingMs)}` : `已计前台作答 ${formatClock(view.activeElapsedMs)}`}</div>
           <div class="study-session-note">${planLabel}。隐藏页面和连续 60 秒无活动后的时间不计入。本次结束不会清空待复习、改变每日目标或自动打卡。</div>
-        `}
-      </div>`;
+        `}</div>`;
   }
 
   function notify(message) {

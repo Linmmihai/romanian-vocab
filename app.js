@@ -1223,20 +1223,6 @@ function refreshLearningContentScopeControl() {
 }
 
 function populateLearningCollectionControls() {
-  const options = LEARNING_COLLECTIONS.map(collection =>
-    `<option value="${escapeHtml(collection.value)}">${escapeHtml(collection.label)}</option>`
-  ).join('');
-  document.querySelectorAll('#learning-collection-select, #list-collection-filter').forEach(select => {
-    const previous = select.id === 'learning-collection-select'
-      ? learningCollectionId
-      : (select.value || 'all');
-    select.innerHTML = select.id === 'list-collection-filter'
-      ? `<option value="all">全部词书</option>${options}`
-      : options;
-    if ([...select.options].some(option => option.value === previous)) select.value = previous;
-  });
-  const note = LEARNING_COLLECTIONS.find(collection => collection.value === learningCollectionId)?.description || '';
-  setText('learning-collection-note', `${getLearningCollectionLabel(learningCollectionId)}：${note}`);
   refreshLearningContentScopeControl();
   displayPath();
 }
@@ -1265,7 +1251,6 @@ async function setLearningContentScope(value) {
   appendExplicitTodayQueueCards(dailyGoal);
   refreshLearningContentScopeControl();
   updateVocabCountLabels();
-  buildCats();
   applyFilters();
   renderCard();
   renderList();
@@ -1296,15 +1281,8 @@ async function setLearningCollection(value) {
   qDifficulty = 'standard';
   qPracticeScope = 'smart';
   qExerciseMode = next.startsWith('path_') ? preferredPathMode() : 'diagnostic';
-  document.getElementById('list-collection-filter').value = next.startsWith('path_') ? next : 'all';
-  if (next.startsWith('path_')) {
-    document.getElementById('list-focus-filter').value = 'all';
-    document.getElementById('list-study-level-filter').value = 'all';
-    document.getElementById('list-topic-filter').value = 'all';
-    document.getElementById('list-pos-filter').value = 'all';
-    document.getElementById('list-status-filter').value = 'all';
-    document.getElementById('search-input').value = '';
-  }
+  clearListControls();
+  document.getElementById('list-filters').open = false;
   curCat = '全部';
   flashMode = 'today';
   flashHistory = [];
@@ -1320,7 +1298,6 @@ async function setLearningCollection(value) {
   appendExplicitTodayQueueCards(dailyGoal);
   populateLearningCollectionControls();
   updateVocabCountLabels();
-  buildCats();
   applyFilters();
   renderCard();
   renderList();
@@ -1349,7 +1326,6 @@ async function loadWords(options = {}) {
 
     populateCategoryDatalist();
     populateLearningCollectionControls();
-    buildCats();
     if (shouldRender) renderCard();
 
     if (shouldRender) showFlashContent();
@@ -1369,7 +1345,7 @@ function updateVocabCountLabels() {
   const collectionCount = getLearningCollectionWords(W).length;
   if (total) total.textContent = collectionCount;
   if (badge) {
-    badge.textContent = window.innerWidth<=560 ? `${collectionCount} 词` : `${collectionCount}词 · ${getLearningCollectionLabel(learningCollectionId)}`;
+    badge.textContent = `${collectionCount} 条`;
     badge.title = getLearningCollectionLabel(learningCollectionId);
   }
 }
@@ -2760,7 +2736,6 @@ function applyFilters() {
       if (allDailyWords.length) {
         curCat = '全部';
         filtered = allDailyWords;
-        buildCats();
         debugDailyQueue('applyFilters:category-fallback', { scopedCount: scoped.length, allDailyWords: allDailyWords.length });
       }
     }
@@ -2843,7 +2818,6 @@ async function addWordToTodayQueue(wordRo) {
 function openQueuedWord(w) {
   closeWordDetail();
   curCat = '全部';
-  buildCats();
   setFlashMode('today');
   const position = filtered.findIndex(word => roKey(word.ro) === roKey(w.ro));
   if (position >= 0) idx = position;
@@ -3284,12 +3258,6 @@ function renderReviewPanel() {
   const nextReviewBatch = Math.min(20, Math.max(0, dueReview));
   const currentGoalDone = isCurrentTodayGoalDone();
   const baseGoalDone = isDefaultGoalDone();
-  const summaryText = currentGoalDone
-    ? `已完成 ${todayNewWords}/${getTodayPlanTarget()}`
-    : (dueReview > 0
-      ? `先复习 ${nextReviewBatch} 个`
-      : (dueLearning > 0 ? `再做 ${nextLearningBatch} 个学习步骤` : (newOpenQueueCount > 0 ? `学习 ${newOpenQueueCount} 个新词` : '等待学习步骤')));
-  setText('flash-control-summary', getTodayPlanTarget() ? summaryText : '今天没有可安排的任务');
   const taskType = current ? getDailyTaskType(current) : '';
   const baseNote = currentGoalDone
     ? `今日通过目标已完成：${todayNewWords}/${getTodayPlanTarget()} 个。${getContinueAfterGoalText()}`
@@ -3339,9 +3307,11 @@ function renderTodayFocus(metrics = null) {
     : (waitingLearningCount > 0 && !learningDueCount && !reviewDueCount
       ? `${waitingLearningCount} 个学习步骤正在等待；已作答 ${attempts.total} 次，新词 ${todayNewLimitProgress}。`
       : `严格先做${reviewDueCount > 0 ? '正式复习' : '已到点内容'}；共作答 ${attempts.total} 次，新词 ${todayNewLimitProgress}。`);
+  const target = getTodayPlanTarget();
+  document.querySelector('#today-progress div').style.width = (target ? Math.min(100,100*todayNewWords/target) : 0) + '%';
   setText('today-focus-title', title);
   setText('today-focus-action', getTodayPlanTarget() ? action : '暂无任务');
-  setText('today-focus-meta', getTodayPlanTarget() ? meta : '当前词书没有可安排的复习或新词。');
+  setText('today-focus-meta', getTodayPlanTarget() ? meta : '当前课程没有可安排的复习或新词。');
 }
 
 function setFlashMode(mode) {
@@ -5010,39 +4980,6 @@ async function renderCalendar(force = false) {
 
 // ── 卡片记忆 ──────────────────────────────────────────────
 
-function buildCats() {
-  const present = new Set(getLearningCollectionWords(W).map(w => normalizeCategory(w.cat)).filter(Boolean));
-  const cats = CATEGORY_ORDER
-    .filter(c => c === '全部' || present.has(c))
-    .concat([...present].filter(c => !CATEGORY_ORDER.includes(c)).sort((a, b) => a.localeCompare(b, 'en')));
-  const preferred = ['全部', 'daily_life', 'people_society', 'education_language', 'work_management', 'health_medicine', 'science_technology', 'history_culture_arts'];
-  let primary = preferred.filter(c => cats.includes(c));
-  if (curCat && !primary.includes(curCat) && cats.includes(curCat)) primary.push(curCat);
-  primary = primary.slice(0, 9);
-  const secondary = cats.filter(c => !primary.includes(c));
-  const buttonHtml = (c) =>
-    `<button class="cat-chip${c === curCat ? ' active' : ''}" onclick="setCat(decodeURIComponent('${encodedArg(c)}'))">${escapeHtml(getCategoryLabel(c))}</button>`;
-  document.getElementById('cat-bar').innerHTML = [
-    ...primary.map(buttonHtml),
-    secondary.length ? `<details class="cat-more">
-      <summary>全部主题</summary>
-      <div class="cat-more-list">${secondary.map(buttonHtml).join('')}</div>
-    </details>` : ''
-  ].join('');
-}
-
-function setCat(c) {
-  curCat = c;
-  invalidateQuizPracticePool();
-  flashHistory = [];
-  flashOverrideRo = null;
-  applyFilters();
-  idx = 0; flipped = false;
-  document.getElementById('main-card').classList.remove('flipped');
-  buildCats();
-  renderCard();
-}
-
 function getWordByRo(wordRo) {
   const raw = String(wordRo ?? '');
   if (wordIdIndex.has(raw)) return wordIdIndex.get(raw);
@@ -5091,7 +5028,7 @@ function renderCard() {
         : (currentDone
           ? '今日任务已完成'
           : (noTrustedNewWords
-            ? '当前词书暂无已核对新词'
+            ? '当前课程暂无已核对新词'
           : (deferredQueueCount
             ? '今日队列等待复习'
             : (curCat !== '全部' && (hasDueReview || hasNewWords || hasOpenQueue) ? '当前主题没有今日任务' : '今日没有可安排任务')))),
@@ -5103,7 +5040,7 @@ function renderCard() {
         : (currentDone
         ? '已达到今日目标，系统不会继续加入新词。'
         : (noTrustedNewWords
-          ? '已有进度和到期复习仍会保留；可切换词书或恢复全部内容。'
+          ? '已有进度和到期复习仍会保留；可切换课程或恢复全部内容。'
         : (deferredQueueCount
           ? (eligibleNewCount > 0
             ? `${deferredQueueCount} 个词正在等待短间隔复习；系统正在安排可学新词。`
@@ -5116,7 +5053,7 @@ function renderCard() {
       frontHint.textContent = Number.isFinite(nextStepAt)
         ? `等待 ${deferredQueueCount} 个学习步骤：${formatReviewDue(new Date(nextStepAt).toISOString())}，到点后会自动继续。`
         : (learningCollectionId.startsWith('path_') && !hasNewWords && !hasDueReview && !hasOpenQueue
-          ? '本级暂无新内容，进度已保留。可以做情景练习或自行切换学习方向。' : actionText);
+          ? '本课程暂无新内容，进度已保留。可以做情景练习或换课程。' : actionText);
     }
     const card = document.getElementById('main-card');
     card?.setAttribute('aria-disabled', 'true');
@@ -5390,7 +5327,6 @@ function advanceFlashcardAfterAnswer(currentRo, options = {}) {
     });
     applyFilters();
     idx = 0;
-    buildCats();
     showToast('到期复习已完成，继续今日新词');
     return;
   }
@@ -5682,7 +5618,7 @@ async function undoLastCardAnswer() {
   if (snapshot.collectionId !== learningCollectionId) {
     lastCardAnswerSnapshot = null;
     updateCardHistoryControls();
-    showToast('切换词书后不能撤销上一词书的作答');
+    showToast('切换课程后不能撤销上一课程的作答');
     return;
   }
   flashcardAnswerInFlight = true;
@@ -5766,7 +5702,6 @@ async function undoLastCardAnswer() {
     applyFilters();
     const restoredIndex = filtered.findIndex(word => roKey(word.ro) === roKey(snapshot.wordRo));
     if (restoredIndex >= 0) idx = restoredIndex;
-    buildCats();
     renderCard();
     renderDailyGoal();
     updateTodayCalendarCell();
@@ -6860,8 +6795,8 @@ function showQuizSetup() {
     : '';
   document.getElementById('quiz-area').innerHTML = `
     <div class="quiz-section quiz-start-panel">
-      <div class="quiz-start-meta">${learningCollectionId.startsWith('path_') ? escapeHtml(getLearningCollectionLabel(learningCollectionId))+' · ' : ''}${curCat !== '全部' ? getCategoryLabel(curCat) : '全部主题'} · ${getPracticeScopeLabel()} · ${getQuizDifficultyLabel()} · ${modeName} · ${pool.length} 题</div>
-      <div class="quiz-start-title">${escapeHtml(primaryTitle)}</div>
+      <div class="quiz-start-meta">${escapeHtml(getLearningCollectionLabel(learningCollectionId))}${qPracticeScope !== 'smart' ? ' · '+getPracticeScopeLabel() : ''}${qDifficulty !== 'standard' ? ' · '+getQuizDifficultyLabel() : ''}</div>
+      <div class="quiz-start-title">${escapeHtml(modeName)}</div>
       <div class="quiz-start-sub">${escapeHtml(primarySub)}</div>
       ${audioNote ? `<div class="quiz-validity-note">${escapeHtml(audioNote)}<br>词库难度是当前题库内的相对分层，不是 CEFR 定级；综合诊断只使用“已核对/已修订”词条。</div>` : ''}
       <div style="font-size:13px;font-weight:750;margin-bottom:.8rem;color:var(--text2)">本轮题目数</div>
@@ -6872,7 +6807,7 @@ function showQuizSetup() {
         <button class="qsize-btn${qSize===0?' active':''}" aria-pressed="${qSize===0}" data-n="0" onclick="setQSize(0)">全部(${pool.length}题)</button>
       </div>
       ${qSize === 0 ? `<div class="quiz-all-warning">全部题量较大，建议先完成 20–100 题的短测验。</div>` : ''}
-      ${pool.length ? `<button class="btn-primary" style="max-width:220px;margin:0 auto" onclick="startQuiz()">${escapeHtml(primaryTitle)}</button>` : `<div class="empty-state">${qPracticeScope === 'spelling' ? '当前词书、主题和难度下没有待复习的拼写。' : '当前范围没有可用题目。可在“专项练习与范围”中调整题型、范围或难度。'}</div>`}
+      ${pool.length ? `<button class="btn-primary" style="max-width:220px;margin:0 auto" onclick="startQuiz()">${escapeHtml(primaryTitle)}</button>` : `<div class="empty-state">${qPracticeScope === 'spelling' ? '当前课程和难度下没有待复习的拼写。' : '当前范围没有可用题目。可在“专项练习与范围”中调整题型、范围或难度。'}</div>`}
     </div>`;
   syncQuizControls();
 }
@@ -6965,7 +6900,7 @@ function getQuizAnswerOptions(answer, direction) {
 function renderInsufficientQuizPool() {
   document.getElementById('quiz-area').innerHTML = `
     <div class="result-box">
-      <div class="result-label">当前条件下找不到至少 2 个无歧义选项，请放宽主题或难度。</div>
+      <div class="result-label">当前条件下找不到至少 2 个无歧义选项，请扩大练习范围。</div>
       <button class="restart-btn" onclick="showQuizSetup()">返回设置</button>
     </div>`;
 }
@@ -7445,7 +7380,7 @@ function renderLearningEvidenceStats() {
     const score = total ? `${Math.round(Number(rate.correct || 0) / total * 100)}%` : '暂无样本';
     return `<div class="metric"><div class="metric-n">${score}</div><div class="metric-l">${label}</div><div class="metric-l">${total} 次</div></div>`;
   }).join('');
-  setText('learning-evidence-count', `当前词书 · 近30天 ${events.length} 条记录`);
+  setText('learning-evidence-count', `当前课程 · 近30天 ${events.length} 条记录`);
 }
 
 function renderStudyCoach(summary, logs = []) {
@@ -7940,7 +7875,7 @@ function renderWordDetail(w) {
       <button class="btn-sm" onclick="speakDetailWord(1)">正常播放</button>
       <button class="btn-sm" onclick="speakDetailWord(0.45)">慢速播放</button>
       ${listQueueAction(w)}
-      <button class="btn-sm" onclick="practiceDetailWord()">练这个词</button>
+      ${!learningCollectionId.startsWith('path_') || wordMatchesActiveLearningScope(w) ? '<button class="btn-sm" onclick="practiceDetailWord()">练这个词</button>' : ''}
     </div>`;
 }
 
@@ -8178,19 +8113,6 @@ const DAILY_SPEAKING_PROMPTS = Object.freeze({
   'a lăsa lucrurile să se așeze': '刚发生争执，双方情绪还没平复。提议先缓一缓，明天再谈。'
 });
 
-function toggleDailyVocabulary() {
-  const focus = document.getElementById('list-focus-filter');
-  if (focus.value === 'all') {
-    focus.value = 'daily';
-    document.getElementById('list-collection-filter').value = 'all';
-    document.getElementById('list-topic-filter').value = 'all';
-    document.getElementById('list-pos-filter').value = 'all';
-  } else {
-    focus.value = 'all';
-  }
-  resetListPageAndRender();
-}
-
 function vocabularySearchKey(value) {
   return String(value || '').toLocaleLowerCase('ro').normalize('NFD').replace(/\p{M}/gu, '').trim();
 }
@@ -8234,27 +8156,24 @@ function practiceFromPage(words, mode, label) {
 }
 
 function practiceDetailWord() {
-  practiceFromPage([getWordByRo(detailWordRo)], 'translation', '词条练习');
+  const word = getWordByRo(detailWordRo);
+  practiceFromPage([word], word?.grammar_data?.path ? 'scenario' : 'translation', '词条练习');
 }
 
 function practiceListMatches() {
   // Search rendering is debounced; take the current controls at click time.
-  practiceFromPage(renderList(), 'translation', '所选词汇');
+  const words = renderList();
+  const mode = words.every(w => w.grammar_data?.path) ? 'scenario' : 'translation';
+  practiceFromPage(words, mode, '所选词汇');
 }
 
-function browseStudyVocabulary() {
-  resetListFilters();
-  document.getElementById('list-collection-filter').value = learningCollectionId;
-  document.getElementById('list-topic-filter').value = curCat === '全部' ? 'all' : curCat;
-  switchPage('list');
-}
-
-function listQueueAction(w, limit = getQueueAdmissionLimit()) {
+function listQueueAction(w, limit = getQueueAdmissionLimit(), inline = false) {
   if (wordMatchesActiveLearningScope(w) && roListIncludes(todayQueue, w.ro) && !setHasRo(todayQueueCompleted, w.ro)) {
     return `<button class="queue-btn" onclick="addWordToTodayQueue(decodeURIComponent('${encodedArg(w.ro)}'))">打开今日任务</button>`;
   }
   if (!isUnseenWord(w)) return '';
   if (!wordMatchesLearningCollection(w, learningCollectionId)) {
+    if (inline) return '';
     const collection = w.grammar_data?.path ? (w.grammar_data.path==='a1'?'path_a1':'path_c1_'+w.grammar_data.path)
       : w.grammar_data?.study_group ? 'scenario_phrasebook'
       : (w.learning_track === 'specialist' ? w.specialist_book : w.learning_track);
@@ -8264,7 +8183,7 @@ function listQueueAction(w, limit = getQueueAdmissionLimit()) {
   if (learningContentScope === 'trusted' && !isTrustedWord(w)) {
     return '<span class="word-queued">待核对，暂不加入新词</span>';
   }
-  if (limit) return `<span class="word-queued">${escapeHtml(limit)}</span>`;
+  if (limit) return inline ? '' : `<span class="word-queued">${escapeHtml(limit)}</span>`;
   return `<button class="queue-btn" onclick="addWordToTodayQueue(decodeURIComponent('${encodedArg(w.ro)}'))">加入今日任务</button>`;
 }
 
@@ -8273,17 +8192,25 @@ function ensureListTaxonomyFilters() {
   const posSelect = document.getElementById('list-pos-filter');
   const focusSelect = document.getElementById('list-focus-filter');
   if (!topicSelect || !posSelect) return;
-  const topics = [...new Set(W.map(w => normalizeTopic(w.topic || w.cat)).filter(Boolean))]
-    .sort((a, b) => categoryRank(a) - categoryRank(b) || String(a).localeCompare(String(b), 'zh'));
-  const partsOfSpeech = [...new Set(W.map(w => normalizePartOfSpeech(w.part_of_speech, w)).filter(Boolean))]
+  const archive = document.getElementById('list-all').checked;
+  const source = archive ? W : getLearningCollectionWords();
+  const scenes = !archive && source.length > 0 && source.every(w => w.grammar_data?.scene);
+  const topics = scenes ? [...new Set(source.map(w => w.grammar_data.scene))]
+    : [...new Set(source.map(w => normalizeTopic(w.topic || w.cat)).filter(Boolean))]
+      .sort((a,b) => categoryRank(a)-categoryRank(b) || String(a).localeCompare(String(b),'zh'));
+  const partsOfSpeech = [...new Set(source.map(w => normalizePartOfSpeech(w.part_of_speech, w)).filter(Boolean))]
     .sort((a, b) => PARTS_OF_SPEECH.findIndex(item => item.value === a) - PARTS_OF_SPEECH.findIndex(item => item.value === b));
-  const studyGroups = [...new Set(W.map(w => w.grammar_data?.study_group).filter(Boolean))];
-  const signature = `${topics.join('|')}::${partsOfSpeech.join('|')}::${studyGroups.join('|')}`;
+  const studyGroups = archive ? [...new Set(source.map(w => w.grammar_data?.study_group).filter(Boolean))] : [];
+  const signature = JSON.stringify([scenes,topics,partsOfSpeech,studyGroups]);
   if (topicSelect.dataset.signature === signature && posSelect.dataset.signature === signature) return;
+  topicSelect.dataset.kind = scenes ? 'scene' : 'topic';
+  topicSelect.setAttribute('aria-label',scenes ? '按场景筛选' : '按主题筛选');
+  topicSelect.hidden = topics.length < 2;
+  posSelect.hidden = partsOfSpeech.length < 2;
   const selectedTopic = topicSelect.value || 'all';
   const selectedPos = posSelect.value || 'all';
-  topicSelect.innerHTML = '<option value="all">全部主题</option>' + topics.map(topic =>
-    `<option value="${escapeHtml(topic)}">${escapeHtml(getTopicLabel(topic))}</option>`
+  topicSelect.innerHTML = (scenes ? '<option value="all">全部场景</option>' : '<option value="all">全部主题</option>') + topics.map(topic =>
+    `<option value="${escapeHtml(topic)}">${escapeHtml(scenes ? topic : getTopicLabel(topic))}</option>`
   ).join('');
   posSelect.innerHTML = '<option value="all">全部词性</option>' + partsOfSpeech.map(pos =>
     `<option value="${escapeHtml(pos)}">${escapeHtml(getPartOfSpeechLabel(pos))}</option>`
@@ -8292,7 +8219,7 @@ function ensureListTaxonomyFilters() {
   posSelect.value = partsOfSpeech.includes(selectedPos) ? selectedPos : 'all';
   if (focusSelect) {
     const selectedFocus = focusSelect.value || 'all';
-    focusSelect.replaceChildren(new Option('全部表达', 'all'));
+    focusSelect.replaceChildren(new Option('全部内容', 'all'));
     if (studyGroups.length) focusSelect.add(new Option('日常进阶 B2–C1', 'daily'));
     studyGroups.forEach(group => focusSelect.add(new Option(group, group)));
     if ([...focusSelect.options].some(option => option.value === selectedFocus)) focusSelect.value = selectedFocus;
@@ -8318,23 +8245,27 @@ function resetListPageAndRender() {
   renderList();
 }
 
-function resetListFilters() {
-  const search = document.getElementById('search-input');
-  const status = document.getElementById('list-status-filter');
-  const collection = document.getElementById('list-collection-filter');
-  const topic = document.getElementById('list-topic-filter');
-  const pos = document.getElementById('list-pos-filter');
-  const focus = document.getElementById('list-focus-filter');
-  if (search) search.value = '';
-  if (status) status.value = 'all';
-  if (collection) collection.value = learningCollectionId.startsWith('path_') ? learningCollectionId : 'all';
-  if (topic) topic.value = 'all';
-  if (pos) pos.value = 'all';
-  if (focus) focus.value = 'all';
-  document.getElementById('list-study-level-filter').value = 'all';
+function clearListControls() {
+  document.getElementById('search-input').value = '';
+  document.getElementById('list-all').checked = false;
+  document.querySelectorAll('#list-filters select').forEach(select => select.value = 'all');
   document.getElementById('list-practice').checked = false;
+  listVisibleLimit = 40;
+}
+
+function changeListScope() {
+  const archive = document.getElementById('list-all').checked;
+  const query = document.getElementById('search-input').value;
+  clearListControls();
+  document.getElementById('list-all').checked = archive;
+  document.getElementById('search-input').value = query;
   resetListPageAndRender();
-  search?.focus();
+}
+
+function resetListFilters() {
+  clearListControls();
+  resetListPageAndRender();
+  document.getElementById('search-input').focus();
 }
 
 function loadMoreWords() {
@@ -8353,23 +8284,24 @@ function renderList() {
   ensureListTaxonomyFilters();
   const q = vocabularySearchKey(document.getElementById('search-input')?.value);
   const status = document.getElementById('list-status-filter')?.value || 'all';
-  const collection = learningCollectionId.startsWith('path_') ? learningCollectionId : document.getElementById('list-collection-filter')?.value || 'all';
+  const archive = document.getElementById('list-all').checked;
+  const lookupOnly = archive && learningCollectionId.startsWith('path_');
+  const byScene = document.getElementById('list-topic-filter').dataset.kind === 'scene';
+  setText('list-course', archive ? '全部词汇' : getLearningCollectionLabel(learningCollectionId));
   const topic = document.getElementById('list-topic-filter')?.value || 'all';
   const pos = document.getElementById('list-pos-filter')?.value || 'all';
   const focusSelect = document.getElementById('list-focus-filter');
   const focus = focusSelect.value || 'all';
   const focused = focus !== 'all';
-  const advancedButton = document.getElementById('list-daily-button');
-  advancedButton.hidden = focusSelect.hidden;
-  advancedButton.setAttribute('aria-pressed', String(focused));
   const levelFilter = document.getElementById('list-study-level-filter');
   levelFilter.hidden = !focused;
   const studyLevel = focused ? levelFilter.value : 'all';
-  const learn = document.getElementById('use-list-level');
-  learn.hidden = studyLevel === 'all';
-  learn.textContent = '学习 ' + studyLevel + ' 词书';
   document.getElementById('list-practice-control').hidden = !focused;
   const practice = focused && document.getElementById('list-practice').checked;
+  const labels = Array.from(document.querySelectorAll('#list-filters select'))
+    .filter(el => !el.hidden && el.value !== 'all').map(el => el.selectedOptions[0].textContent);
+  if (practice) labels.push('先练表达');
+  setText('filter-caption', ['筛选', ...labels].join(' · '));
 
   const directMatches = [];
   const relatedMatches = [];
@@ -8377,10 +8309,9 @@ function renderList() {
     const normalizedTopic = normalizeTopic(w.topic || w.cat);
     const normalizedPos = normalizePartOfSpeech(w.part_of_speech, w);
     const group = w.grammar_data?.study_group;
-    if (learningCollectionId.startsWith('path_') && !wordMatchesActiveLearningScope(w)) continue;
-    if (topic !== 'all' && normalizedTopic !== topic) continue;
+    if (!archive && !wordMatchesActiveLearningScope(w)) continue;
+    if (topic !== 'all' && (byScene ? w.grammar_data?.scene : normalizedTopic) !== topic) continue;
     if (pos !== 'all' && normalizedPos !== pos) continue;
-    if (collection !== 'all' && !wordMatchesLearningCollection(w, collection)) continue;
     if (focused && (!group || (focus !== 'daily' && group !== focus))) continue;
     if (studyLevel !== 'all' && w.grammar_data?.study_level !== studyLevel) continue;
     if (status !== 'all') {
@@ -8398,7 +8329,8 @@ function renderList() {
     if (labels.some(value => vocabularySearchKey(value).includes(q))) relatedMatches.push(w);
   }
   const f = [...directMatches, ...relatedMatches];
-  document.getElementById('practice-list-matches').disabled = !f.length;
+  document.getElementById('practice-list-matches').hidden = lookupOnly;
+  document.getElementById('practice-list-matches').disabled = !f.length || lookupOnly;
   const editBtns = (w) => userRole === 'admin'
     ? `<details class="word-actions">
          <summary aria-label="词条操作">⋯</summary>
@@ -8431,7 +8363,7 @@ function renderList() {
         <div class="word-cat">${escapeHtml(getPartOfSpeechLabel(normalizePartOfSpeech(w.part_of_speech, w)))}</div>`}
         <span style="font-size:10px;padding:2px 7px;border-radius:99px;background:${LEVEL_BG[lv]};color:${LEVEL_TC[lv]};white-space:nowrap">${getLevelLabel(w.ro)}</span>
         <button class="queue-btn" onclick="openWordDetail(decodeURIComponent('${encodedArg(w.ro)}'))">详情</button>
-        ${listQueueAction(w, queueLimit)}
+        ${listQueueAction(w, queueLimit, true)}
         ${editBtns(w)}
       </div>
       ${focused ? renderListUsage(w, false) : ''}
@@ -8441,7 +8373,7 @@ function renderList() {
     list.innerHTML = `<div class="empty-state">没有找到匹配的词汇。<button class="btn-sm" type="button" onclick="resetListFilters()" style="margin-top:10px">清空搜索与筛选</button></div>`;
   }
   const summary = document.getElementById('list-summary');
-  if (summary) summary.textContent = f.length ? `找到 ${f.length} 个 · 已显示 ${visible.length}` : '找到 0 个';
+  if (summary) summary.textContent = f.length ? `找到 ${f.length} 个${lookupOnly ? ' · 关闭全库查词可练习本课程' : visible.length < f.length ? ' · 已显示 '+visible.length : ''}` : '找到 0 个';
   const loadMore = document.getElementById('list-load-more');
   if (loadMore) {
     loadMore.style.display = visible.length < f.length ? 'block' : 'none';
@@ -8729,7 +8661,7 @@ async function saveEdit() {
     }
     rebuildWordRoIndex();
     applyFilters();
-    buildCats(); renderCard(); renderList();
+    renderCard(); renderList();
     closeEditModal();
     showToast('✅ 修改已保存');
     loadAdminStats();
@@ -8931,7 +8863,7 @@ async function deleteWord(wordId, wordZh) {
     rebuildWordRoIndex();
     applyFilters();
     updateVocabCountLabels();
-    buildCats(); renderCard(); renderList(); loadAdminStats();
+    renderCard(); renderList(); loadAdminStats();
     showToast(`✅ 已删除「${wordZh}」`);
   } catch (e) {
     showToast('删除失败：' + e.message);
@@ -9134,7 +9066,7 @@ async function approvePendingWord(rowId) {
     rebuildWordRoIndex();
     applyFilters();
     updateVocabCountLabels();
-    buildCats(); renderCard(); renderList();
+    renderCard(); renderList();
     await loadAdminPendingWords();
     await refreshAdminBadge();
     loadAdminStats();
@@ -9161,7 +9093,7 @@ async function approveAllPendingWords() {
     rebuildWordRoIndex();
     applyFilters();
     updateVocabCountLabels();
-    buildCats(); renderCard(); renderList();
+    renderCard(); renderList();
     await loadAdminPendingWords();
     await refreshAdminBadge();
     loadAdminStats();

@@ -5,9 +5,47 @@ async function enter(page) {
   await expect(page.locator('#fc-zh')).not.toHaveText('');
 }
 async function change(page,value) {
-  await page.selectOption('#path-level',value);
-  await expect(page.locator('#path-book')).toHaveValue('path_'+value.toLowerCase());
+  const course='path_'+value.toLowerCase();
+  await page.click('#course-switch');
+  await page.locator('dialog [data-course="'+course+'"]').click();
+  await expect(page.locator('#course-switch')).toHaveAttribute('data-course',course);
 }
+
+test('C1 商务一步进入，按场景练习并在换课时重置查词范围',async({page})=>{
+  await page.setViewportSize({width:375,height:667});
+  await enter(page);
+  await expect(page.locator('#quick-business')).toBeInViewport();
+  await page.click('#quick-business');
+  await expect(page.locator('#course-name')).toHaveText('C1 · 商务沟通');
+  await expect(page.locator('#quick-business')).toBeHidden();
+  await expect(page.locator('#page-flash select:visible')).toHaveCount(0);
+  await page.click('.nav-tab[data-page=list]');
+  await expect(page.locator('#list-summary')).toContainText('找到 200 个');
+  await expect(page.locator('#list-topic-filter')).toBeHidden();
+  await page.click('#filter-caption');
+  await expect(page.locator('#list-pos-filter')).toBeHidden();
+  await page.getByLabel('按场景筛选').selectOption('主持会议');
+  await page.click('#filter-caption');
+  await expect(page.locator('#filter-caption')).toContainText('主持会议');
+  await expect(page.locator('.word-row')).toHaveCount(10);
+  await page.click('#practice-list-matches');
+  await expect(page.locator('#path-reveal')).toBeVisible();
+  expect(await page.evaluate(()=>qList.map(task=>task.word.grammar_data.scene))).toEqual(Array(10).fill('主持会议'));
+  await page.getByRole('button',{name:'结束本轮'}).click();
+  await page.getByRole('button',{name:'返回词汇'}).click();
+  await expect(page.locator('.word-row')).toHaveCount(10);
+  await page.check('#list-all');
+  await expect(page.locator('#practice-list-matches')).toBeHidden();
+  await page.fill('#search-input','tokamak');
+  await expect(page.locator('.word-ro').first()).toHaveText('tokamak');
+  await page.click('.nav-tab[data-page=flash]');
+  await change(page,'A1');
+  await page.click('.nav-tab[data-page=list]');
+  await expect(page.locator('#list-all')).not.toBeChecked();
+  await expect(page.locator('#search-input')).toHaveValue('');
+  await expect(page.locator('#list-summary')).toContainText('找到 115 个');
+});
+
 test('graded paths constrain new cards, diagnostic, list, options and restore',async({page})=>{
   await enter(page);
   for(const [level,count] of Object.entries({A1:115,A2:109,B1:53,B2:102,C1:1000})) {
@@ -25,7 +63,7 @@ test('graded paths constrain new cards, diagnostic, list, options and restore',a
     });
     expect(metrics).toEqual({total:count,active:30,quiz:count,list:count,outside:0});
   }
-  await page.selectOption('#path-book','path_c1_business');
+  await change(page,'C1_business');
   await expect(page.locator('#s-total')).toHaveText('200');
   await page.locator('#main-card').click();
   const ro=await page.locator('#fc-ro').textContent();
@@ -33,10 +71,10 @@ test('graded paths constrain new cards, diagnostic, list, options and restore',a
   await expect(page.locator('#fc-ro')).not.toHaveText(ro);
   await change(page,'A1');
   await change(page,'C1');
-  await page.selectOption('#path-book','path_c1_business');
+  await change(page,'C1_business');
   await expect(page.locator('#s-total')).toHaveText('200');
   await page.reload();
-  await expect(page.locator('#path-book')).toHaveValue('path_c1_business');
+  await expect(page.locator('#course-name')).toHaveText('C1 · 商务沟通');
   await expect(page.locator('#fc-zh')).not.toHaveText('');
   expect(await page.evaluate(ro=>[hasWordProgress(getProgress(ro)),todayQueue.every(ref=>getWordByRo(ref).grammar_data.path==='business')],ro)).toEqual([true,true]);
 });
@@ -60,7 +98,7 @@ test('answer targets stay above the bottom bar on small touch screens',async({pa
 test('four expression modes score separate evidence, including hinted recall',async({page})=>{
   await enter(page);
   await change(page,'C1');
-  await page.locator('#path-strip button').click();
+  await page.locator('#start-practice').click();
   await page.click('#path-hint');
   await page.click('#path-reveal');
   await page.click('#path-ok');

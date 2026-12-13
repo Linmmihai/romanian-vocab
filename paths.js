@@ -47,38 +47,55 @@ function setPathPractice(value) {
   savePathSettings();
   displayPath();
 }
-function displayPath() {
-  const graded = learningCollectionId.startsWith('path_');
-  const level = graded ? learningCollectionId.split('_')[1].toUpperCase() : '';
-  document.getElementById('path-strip').hidden = false;
-  document.getElementById('path-level').value = level;
-  const books = document.getElementById('path-book');
-  books.replaceChildren(...LEARNING_COLLECTIONS.filter(c => graded
-    ? c.value.startsWith('path_'+level.toLowerCase()) : !c.value.startsWith('path_'))
-    .map(c=>new Option(c.label.split(' · ').pop(),c.value)));
-  books.value = learningCollectionId;
-  const pref = document.getElementById('path-practice');
-  pref.value = pathPractice;
-  const mode = preferredPathMode();
-  document.querySelector('#path-strip button').textContent = pathPractice==='smart' && graded
-    ? '智能练习' : PATH_MODES[mode];
-  const list = document.getElementById('list-collection-filter');
-  if (graded) {
-    list.value = learningCollectionId;
-    document.getElementById('list-focus-filter').value='all';
+function openCoursePicker() {
+  const dialog = document.getElementById('learning-collection-select');
+  const options = document.getElementById('course-options');
+  const advanced = LEARNING_COLLECTIONS.filter(c => c.value.startsWith('path_c1_'));
+  advanced.push(LEARNING_COLLECTIONS.find(c => c.value === 'path_c1'));
+  const otherLevels = LEARNING_COLLECTIONS.filter(c => /^path_[ab]/.test(c.value));
+  const library = LEARNING_COLLECTIONS.filter(c => !c.value.startsWith('path_'));
+  const hints = {
+    path_c1_business: '会议、邮件、客户跟进', path_c1_deal: '议价、让步、拒绝',
+    path_c1_daily: '邀约、购物、临时变动', path_c1_logic: '澄清、论证、转折',
+    path_c1_social: '安慰、道歉、设立界限', path_c1_verb: '常用动词的地道用法',
+    path_c1_tone: '正式与熟人间的说法', path_c1: '混合练习以上七类'
+  };
+  function choices(courses) {
+    return `<div class="course-grid">${courses.map(c => {
+      const hint = hints[c.value] || (c.value.startsWith('path_') ? '' : c.description);
+      return `<button type="button" class="course-choice" data-course="${c.value}" aria-current="${c.value === learningCollectionId}">
+        <strong>${escapeHtml(c.label)}</strong>${hint ? `<small>${escapeHtml(hint)}</small>` : ''}
+      </button>`;
+    }).join('')}</div>`;
   }
-  list.disabled = graded;
-  for (const option of pref.options) option.disabled = ['rewrite','register'].includes(option.value) && !learningCollectionId.startsWith('path_c1');
-  document.getElementById('list-daily-button').style.display = graded ? 'none' : '';
-  document.getElementById('list-focus-filter').style.display = graded ? 'none' : '';
+  options.innerHTML = `<section class="course-group">C1 进阶表达${choices(advanced)}</section>
+    <section class="course-group">A1 至 B2${choices(otherLevels)}</section>
+    <details class="course-group"><summary>新闻、生活与专业词汇</summary>${choices(library)}</details>`;
+  options.onclick = event => {
+    const button = event.target.closest('[data-course]');
+    if (!button) return;
+    dialog.close();
+    setLearningCollection(button.dataset.course);
+  };
+  dialog.showModal();
+  dialog.scrollTop = 0;
 }
 
-function changePathLevel(value) {
-  return setLearningCollection(value ? 'path_'+value.toLowerCase() : 'news_core');
-}
-async function learnSelectedLevel() {
-  await changePathLevel(document.getElementById('list-study-level-filter').value);
-  switchPage('flash');
+function displayPath() {
+  const graded = learningCollectionId.startsWith('path_');
+  const c1 = learningCollectionId.startsWith('path_c1');
+  document.getElementById('path-strip').hidden = false;
+  const label = getLearningCollectionLabel(learningCollectionId);
+  setText('course-name',label);
+  document.getElementById('course-switch').dataset.course = learningCollectionId;
+  document.getElementById('quick-business').hidden = learningCollectionId === 'path_c1_business' || (graded && !c1);
+  const pref = document.getElementById('path-practice');
+  const mode = preferredPathMode();
+  pref.value = pathPractice === 'smart' ? 'smart' : mode;
+  for (const option of pref.options) option.disabled = ['rewrite','register'].includes(option.value) && !c1;
+  const practice = document.getElementById('start-practice');
+  practice.hidden = false;
+  practice.textContent = (pathPractice==='smart' && graded ? '智能练习' : PATH_MODES[mode]) + ' →';
 }
 
 // Interleave contexts while preserving a stable order across reloads.
@@ -239,7 +256,7 @@ function openPathPractice() {
   const available = pathExercises(scope, mode);
   if (!available.length) {
     mode = 'scenario';
-    if (!pathExercises(scope,mode).length) { showToast('当前主题暂无情景题，请调整主题');return; }
+    if (!pathExercises(scope,mode).length) { showToast('本课程暂无情景题，可去测验选择其他题型');return; }
   }
   if (pathPractice==='smart') {
     const ids = new Set(scope.map(w=>String(w.id)));
