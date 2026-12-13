@@ -20,8 +20,9 @@
 12. `auth.js`
 13. `study-session-ui.js`
 14. `content-quality-ui.js`
-15. `app.js`
-16. `pwa.js`
+15. `paths.js`
+16. `app.js`
+17. `pwa.js`
 
 依赖顺序由 `tools/verify_architecture.js` 自动检查。
 

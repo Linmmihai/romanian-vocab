@@ -1718,6 +1718,10 @@ async function loadBundledWords() {
   if (!response.ok) throw new Error('本地词库读取失败');
   const payload = await response.json();
   const words = Array.isArray(payload) ? payload : (payload.words || []);
+  const extra = await fetchWithTimeout('./data/situations.json?v=20261212', {cache:'reload'},
+    BUNDLED_WORDS_LOAD_TIMEOUT_MS, '情景词书读取超时');
+  if (!extra.ok) throw new Error('情景词书暂不可用');
+  words.push(...expandSituations(await extra.json()));
   console.info(`Words loaded from bundled file: ${words.length}`);
   return words;
 }
@@ -3632,4 +3636,43 @@ function prepareStudyStorage() {
     else await run();
   })().catch(error => { studyStoragePreparation = null; throw error; });
   return studyStoragePreparation;
+}
+
+// Private preferences are independent of the progress log. Only the latest explicit
+// local selection is replayed after reconnect. Never auto-publish defaults on login.
+let preferenceWrite = Promise.resolve();
+function apiReadPendingPreferences(userId) {
+  try { return JSON.parse(localStorage.getItem(localKey(userId,'pending_path')) || 'null'); }
+  catch { return null; }
+}
+
+async function apiReadStudyPreferences(userId) {
+  const pending = apiReadPendingPreferences(userId);
+  if (pending?.user_id === userId) return pending;
+  if (isOfflineMode()) return null;
+  try {
+    const {data,error} = await withTimeout(sb.from('study_preferences').select('*')
+      .eq('user_id',userId).maybeSingle(), PROGRESS_LOAD_TIMEOUT_MS, '偏好读取超时');
+    if (error) throw error;
+    return data;
+  } catch { return null; }
+}
+
+function apiStoreStudyPreferences(userId, values) {
+  const key = localKey(userId,'pending_path');
+  const row = {...values,user_id:userId,updated_at:new Date().toISOString()};
+  try { localStorage.setItem(key,JSON.stringify(row)); } catch {}
+  if (isOfflineMode()) return Promise.resolve('本机偏好');
+  preferenceWrite = preferenceWrite.then(async () => {
+    if (currentUser?.id !== userId) return '';
+    try {
+      const {data,error} = await withTimeout(sb.from('study_preferences')
+        .upsert(row,{onConflict:'user_id'}).select('*').single(), PROGRESS_SAVE_TIMEOUT_MS,'偏好同步超时');
+      if (error || data?.collection_id !== row.collection_id || data.practice !== row.practice ||
+          data.new_limit !== row.new_limit) throw new Error('偏好未确认');
+      if (apiReadPendingPreferences(userId)?.updated_at === row.updated_at) localStorage.removeItem(key);
+      return '学习偏好已同步';
+    } catch { return '学习偏好待同步'; }
+  });
+  return preferenceWrite;
 }

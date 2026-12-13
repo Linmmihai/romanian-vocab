@@ -32,7 +32,7 @@ await build({
   outfile: path.join(out, 'vendor', 'supabase.js')
 });
 
-const files = ['learning-evidence.js', 'content-quality.js', 'study-session.js', 'study-session-ui.js', 'content-quality-ui.js', 'scheduler.js', 'progress-model.js', 'daily-plan.js', 'taxonomy.js', 'romanian-text.js', 'quiz-engine.js', 'api.js', 'telemetry.js', 'auth.js', 'app.js', 'pwa.js', 'manifest.webmanifest', 'sw.js'];
+const files = ['learning-evidence.js', 'content-quality.js', 'study-session.js', 'study-session-ui.js', 'content-quality-ui.js', 'scheduler.js', 'progress-model.js', 'daily-plan.js', 'taxonomy.js', 'romanian-text.js', 'quiz-engine.js', 'api.js', 'telemetry.js', 'auth.js', 'paths.js', 'app.js', 'pwa.js', 'manifest.webmanifest', 'sw.js'];
 for (const file of files) {
   await copyFile(path.join(webRoot, file), path.join(out, file));
 }
@@ -45,6 +45,7 @@ for (const icon of ['apple-touch-icon.png', 'icon-192.png', 'icon-512.png']) {
 }
 
 await copyFile(path.join(dataRoot, 'data', 'vocab.json'), path.join(out, 'data', 'vocab.json'));
+await copyFile(path.join(dataRoot, 'data', 'situations.json'), path.join(out, 'data', 'situations.json'));
 const examplesPath = path.join(dataRoot, 'data', 'examples.json');
 if (existsSync(examplesPath)) {
   await copyFile(examplesPath, path.join(out, 'data', 'examples.json'));
@@ -87,11 +88,12 @@ const requiredFiles = [
   'api.js',
   'telemetry.js',
   'auth.js',
-  'app.js',
+  'paths.js', 'app.js',
   'pwa.js',
   'sw.js',
   'manifest.webmanifest',
   'data/vocab.json',
+  'data/situations.json',
   'data/examples.json',
   'data/grammar-courses.json',
   'data/grammar-content.json',

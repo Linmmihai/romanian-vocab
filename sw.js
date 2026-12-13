@@ -1,5 +1,5 @@
 const CACHE_PREFIX = 'ro-vocab-pwa-';
-const CACHE_NAME = 'ro-vocab-pwa-v58-study-flow';
+const CACHE_NAME = 'ro-vocab-pwa-v59-graded-paths';
 const APP_SHELL_PATHS = [
   './',
   './index.html',
@@ -18,6 +18,8 @@ const APP_SHELL_PATHS = [
   './telemetry.js',
   './auth.js',
   './app.js',
+  './paths.js',
+  './data/situations.json',
   './pwa.js',
   './data/vocab.json',
   './data/examples.json',

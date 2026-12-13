@@ -11,6 +11,7 @@
   const TRUSTED_STATUSES = new Set(contentQuality.TRUSTED_NATURALNESS_STATUSES);
   const DIFFICULTY_RANK = { beginner: 1, intermediate: 2, advanced: 3 };
   const DIMENSION_LABELS = {
+    scenario:'情景表达（自评）', rewrite:'表达改写（自评）', register:'语气辨析', gap:'搭配填空',
     translation: '词义辨认',
     listening: '听音辨义',
     dictation: '听写解码',

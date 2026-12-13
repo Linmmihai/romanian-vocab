@@ -1104,7 +1104,7 @@ async function init() {
 async function onLogin(user) {
   await prepareStudyStorage();
   currentUser = user;
-  const profile = await apiGetProfile(user.id);
+  const [profile, pathSettings] = await Promise.all([apiGetProfile(user.id),apiReadStudyPreferences(user.id)]);
   userRole = profile?.role || 'pending';
 
   if (userRole === 'pending') { showPendingScreen(); return; }
@@ -1114,6 +1114,7 @@ async function onLogin(user) {
   dailyGoal = defaultDailyGoal;
   dailyNewLimit = readDailyNewLimit();
   learningCollectionId = readLearningCollection();
+  restorePathSettings(pathSettings);
   learningContentScope = readLearningContentScope();
   todayIntroducedWords = readTodayIntroducedWords();
   progressLoaded = false;
@@ -1237,6 +1238,7 @@ function populateLearningCollectionControls() {
   const note = LEARNING_COLLECTIONS.find(collection => collection.value === learningCollectionId)?.description || '';
   setText('learning-collection-note', `${getLearningCollectionLabel(learningCollectionId)}：${note}`);
   refreshLearningContentScopeControl();
+  displayPath();
 }
 
 async function setLearningContentScope(value) {
@@ -1290,6 +1292,19 @@ async function setLearningCollection(value) {
   await saveTodayQueue({ payload: previousQueueSnapshot });
   if (switchVersion !== learningCollectionSwitchVersion) return;
   writeLearningCollection(next);
+  savePathSettings();
+  qDifficulty = 'standard';
+  qPracticeScope = 'smart';
+  qExerciseMode = next.startsWith('path_') ? preferredPathMode() : 'diagnostic';
+  document.getElementById('list-collection-filter').value = next.startsWith('path_') ? next : 'all';
+  if (next.startsWith('path_')) {
+    document.getElementById('list-focus-filter').value = 'all';
+    document.getElementById('list-study-level-filter').value = 'all';
+    document.getElementById('list-topic-filter').value = 'all';
+    document.getElementById('list-pos-filter').value = 'all';
+    document.getElementById('list-status-filter').value = 'all';
+    document.getElementById('search-input').value = '';
+  }
   curCat = '全部';
   flashMode = 'today';
   flashHistory = [];
@@ -1353,7 +1368,10 @@ function updateVocabCountLabels() {
   const badge = document.getElementById('topbar-badge');
   const collectionCount = getLearningCollectionWords(W).length;
   if (total) total.textContent = collectionCount;
-  if (badge) badge.textContent = `${collectionCount}词 · ${getLearningCollectionLabel(learningCollectionId)}`;
+  if (badge) {
+    badge.textContent = window.innerWidth<=560 ? `${collectionCount} 词` : `${collectionCount}词 · ${getLearningCollectionLabel(learningCollectionId)}`;
+    badge.title = getLearningCollectionLabel(learningCollectionId);
+  }
 }
 
 function showFlashContent() {
@@ -1605,6 +1623,7 @@ function setupProgressAutoBackup() {
     triggerCloudProgressBackup('退出页面', { limit: 100 });
   });
   window.addEventListener('online', () => {
+    retryPathSettings();
     Promise.resolve(triggerCloudProgressBackup('网络恢复', { force: true, limit: 250 }))
       .finally(() => refreshCloudProgressAfterLocalLoad({ force: true }));
   });
@@ -2025,7 +2044,7 @@ function splitCandidatesByNewLimit(words = [], reservedUnseenCount = 0) {
   });
   return [
     ...continuing,
-    ...unseen.slice(0, getRemainingDailyNewSlots(reservedUnseenCount))
+    ...orderPathWords(unseen).slice(0, getRemainingDailyNewSlots(reservedUnseenCount))
   ];
 }
 
@@ -2063,6 +2082,7 @@ function isDailyQueueCandidate(w) {
 }
 
 function getUnseenContentPriority(w) {
+  if (learningCollectionId.startsWith('path_')) return 3 + pathPriority(w) / 1000000;
   const phraseQuality = String(w?.grammar_data?.phrase_quality || '');
   if (phraseQuality === 'core') return 3;
   const frequencyRank = Number(w?.frequency_rank || 0);
@@ -2765,6 +2785,7 @@ function isUnseenWord(w) {
 }
 
 function getUnseenWords(words = W) {
+  if (learningCollectionId.startsWith('path_')) return orderPathWords(getLearningCollectionWords(words).filter(isUnseenWord));
   return getLearningCollectionWords(words)
     .filter(isUnseenWord)
     .sort((a, b) => {
@@ -3540,6 +3561,7 @@ function manualSyncToday() {
     return Promise.resolve({ ok: false, loading: true });
   }
 
+  if (typeof retryPathSettings === 'function') retryPathSettings();
   manualSyncInFlight = (async () => {
     syncUiState = { ...syncUiState, phase: 'syncing', message: '同步今日记录中…', lastError: '' };
     renderSyncStatus();
@@ -4829,6 +4851,7 @@ async function saveGoalSetting() {
     return;
   }
   writeDailyNewLimit(newLimit);
+  savePathSettings();
   setNewLimitInputValue(dailyNewLimit);
   await setDailyGoalAndRebuild(val, `每日通过目标已设为 ${val}，新词上限为 ${dailyNewLimit}`);
 }
@@ -5092,7 +5115,8 @@ function renderCard() {
       const nextStepAt = deferredQueueCount ? getNextReviewTime(queueIdsToWords(todayQueue)) : Infinity;
       frontHint.textContent = Number.isFinite(nextStepAt)
         ? `等待 ${deferredQueueCount} 个学习步骤：${formatReviewDue(new Date(nextStepAt).toISOString())}，到点后会自动继续。`
-        : actionText;
+        : (learningCollectionId.startsWith('path_') && !hasNewWords && !hasDueReview && !hasOpenQueue
+          ? '本级暂无新内容，进度已保留。可以做情景练习或自行切换学习方向。' : actionText);
     }
     const card = document.getElementById('main-card');
     card?.setAttribute('aria-disabled', 'true');
@@ -5180,7 +5204,19 @@ function renderCardFront(w) {
   const lv = getProgressLevel(w.ro);
   const lvEl = document.getElementById('fc-level');
   if (lvEl) { lvEl.textContent = getLevelLabel(w.ro); lvEl.style.color = LEVEL_TC[lv]; lvEl.style.background = LEVEL_BG[lv]; }
-  renderFrontExampleRecall('fc-front-example', w, getSyncExampleSentence(w));
+  document.getElementById('main-card').classList.toggle('situation', !!w.grammar_data?.path);
+  if (w.grammar_data?.path) {
+    setText('fc-cat',w.grammar_data.scene);
+    setText('fc-pos',w.grammar_data.path === 'a1' ? 'A1' : 'C1');
+    setText('fc-front-hint','先说出完整句子，再点卡片对照');
+  }
+  renderFrontExampleRecall('fc-front-example', w, w.grammar_data?.path ? null : getSyncExampleSentence(w));
+  const transfer=transferTask(w);
+  if (transfer) {
+    const example=document.getElementById('fc-front-example');
+    example.style.display='';
+    example.innerHTML='<div class="front-recall-label">延伸表达</div>'+escapeHtml(transfer);
+  }
 }
 
 function renderCardBack(w) {
@@ -5188,6 +5224,14 @@ function renderCardBack(w) {
   document.getElementById('fc-cat2').textContent = `${getClassificationSummary(w, { includeUnit: true })}${taskType}`;
   document.getElementById('fc-ro').textContent = w.ro;
   const stress = getStressDisplay(w);
+  if (w.grammar_data?.path) {
+    setText('fc-cat2',w.grammar_data.scene + taskType);
+    setText('fc-ipa',w.ro);
+    setText('fc-phint',w.zh + (pathModel(w) ? '\n' + pathModel(w)[1] : ''));
+    document.getElementById('fc-phint').classList.remove('unverified-text');
+    renderAnswerConsequences(w);
+    return;
+  }
   setStressHtml('fc-ipa', w);
   setGrammarText('fc-phint', w, stress);
   const syncExample = getSyncExampleSentence(w);
@@ -5240,6 +5284,12 @@ function flipCard() {
   flipped = !flipped;
   document.getElementById('main-card').classList.toggle('flipped', flipped);
   setCardFlipAccessibility('main-card', flipped);
+  if (flipped && window.innerWidth <= 560) {
+    const row = document.querySelector('#main-card + .card-answer-row');
+    const bottom = document.querySelector('.nav-tabs').getBoundingClientRect().top;
+    const delta = row.getBoundingClientRect().bottom - bottom;
+    if (delta > 0) window.scrollBy(0, Math.ceil(delta) + 6);
+  }
 }
 
 function renderFlashCardAfterFrontReset() {
@@ -6420,6 +6470,14 @@ function invalidateQuizPracticePool() {
 }
 
 function syncQuizControls() {
+  const graded=learningCollectionId.startsWith('path_');
+  document.getElementById('quiz-difficulty-bar').closest('.quiz-section').hidden=graded;
+  for(const button of document.querySelectorAll('.exercise-btn')){
+    const mode=button.dataset.exercise;
+    button.hidden=graded && (['stress','nounPlural','verbConj'].includes(mode)
+      ? !buildExercisePool(getCurrentScopeWords(),mode).length
+      : ['register','rewrite'].includes(mode) && !getCurrentScopeWords().some(pathModel));
+  }
   [
     ['.exercise-btn', 'exercise', qExerciseMode],
     ['#quiz-scope-bar .study-mode-btn', 'scope', qPracticeScope],
@@ -6473,6 +6531,7 @@ function setPracticeScope(scope) { configureQuiz({ scope }); }
 function setQSize(size) { configureQuiz({ size }); }
 
 function startDefaultSmartQuiz() {
+  if (learningCollectionId.startsWith('path_')) {openPathPractice();return;}
   configureQuiz({ scope: 'smart', mode: 'translation', direction: 'zh' }, { start: true });
 }
 
@@ -6674,6 +6733,7 @@ function buildFeedbackHtml(w, ok, context = {}) {
   const grammar = getGrammarInfo(w);
   const stress = stressToHtml(getStressDisplay(w).text, w.ro);
   const parts = [];
+  if (PATH_MODES[context.type]) parts.push(escapeHtml(w.ro + ' · ' + w.zh + ' ' + (pathModel(w)?.[1] || '')));
   if (context.type === 'translation') {
     parts.push(`答案：${escapeHtml(w.zh || '')} · ${escapeHtml(w.ro || '')}`);
   } else if (context.type === 'listening') {
@@ -6702,6 +6762,7 @@ function getMistakeTip(w, context = {}) {
 }
 
 function buildExercisePool(scoped = getQuizEligiblePool(), mode = qExerciseMode) {
+  if (PATH_MODES[mode]) return pathExercises(scoped,mode);
   if (mode === 'nounPlural') {
     const verified = scoped.map(w => ({ w, answer: parseNounPlural(w) })).filter(x => x.answer);
     const answers = [...new Set(verified.map(x => x.answer))];
@@ -6766,7 +6827,7 @@ function getQuizAudioCoverage(words) {
 
 function getQuizModeName(mode = qExerciseMode) {
   return {
-    diagnostic: '综合诊断',
+    ...PATH_MODES, diagnostic: '综合诊断',
     translation: '翻译辨认',
     listening: '听音辨义',
     dictation: '听写',
@@ -6786,11 +6847,11 @@ function showQuizSetup() {
   const primaryTitle = qExerciseMode === 'diagnostic'
     ? '开始词汇能力诊断'
     : (isDefaultSmart ? '开始智能练习' : `开始${modeName}`);
-  const primarySub = qExerciseMode === 'diagnostic'
+  const primarySub = PATH_MODE_NOTES[qExerciseMode] || (qExerciseMode === 'diagnostic'
     ? '70% 为听力题：听音辨义检查词义识别，听写检查声音到拼写的解码；同一词本轮只出现一次。'
     : isDefaultSmart
     ? '系统会优先抽到期、近期答错和学习中的词，适合每天完成任务后检查记忆。'
-    : `${getPracticeScopeLabel()} · ${modeName}${qExerciseMode === 'translation' ? ` · ${qMode === 'zh' ? '中文到罗语' : '罗语到中文'}` : ''}`;
+    : `${getPracticeScopeLabel()} · ${modeName}${qExerciseMode === 'translation' ? ` · ${qMode === 'zh' ? '中文到罗语' : '罗语到中文'}` : ''}`);
   const audioCoverage = getQuizAudioCoverage(pool);
   const audioNote = ['diagnostic', 'listening', 'dictation'].includes(qExerciseMode)
     ? (audioCoverage.recordings > 0
@@ -6799,7 +6860,7 @@ function showQuizSetup() {
     : '';
   document.getElementById('quiz-area').innerHTML = `
     <div class="quiz-section quiz-start-panel">
-      <div class="quiz-start-meta">${curCat !== '全部' ? getCategoryLabel(curCat) : '全部主题'} · ${getPracticeScopeLabel()} · ${getQuizDifficultyLabel()} · ${modeName} · ${pool.length} 题</div>
+      <div class="quiz-start-meta">${learningCollectionId.startsWith('path_') ? escapeHtml(getLearningCollectionLabel(learningCollectionId))+' · ' : ''}${curCat !== '全部' ? getCategoryLabel(curCat) : '全部主题'} · ${getPracticeScopeLabel()} · ${getQuizDifficultyLabel()} · ${modeName} · ${pool.length} 题</div>
       <div class="quiz-start-title">${escapeHtml(primaryTitle)}</div>
       <div class="quiz-start-sub">${escapeHtml(primarySub)}</div>
       ${audioNote ? `<div class="quiz-validity-note">${escapeHtml(audioNote)}<br>词库难度是当前题库内的相对分层，不是 CEFR 定级；综合诊断只使用“已核对/已修订”词条。</div>` : ''}
@@ -6837,7 +6898,7 @@ function startQuiz(context = null) {
   } else {
     const pool = ['translation', 'listening', 'dictation'].includes(qExerciseMode)
       ? buildReviewPriorityPool(activePool)
-      : shuffleGroup(activePool);
+      : PATH_MODES[qExerciseMode] ? prioritizeExercises(activePool) : shuffleGroup(activePool);
     qList = qSize > 0 ? pool.slice(0, qSize) : pool;
   }
   qIdx = 0;
@@ -6890,6 +6951,13 @@ function getQuizAnswerOptions(answer, direction) {
   const primaryPool = quizOrigin?.words || getQuizEligiblePool();
   let fallbackPool = filterWordsByDifficulty(getLearningCollectionWords(W), qDifficulty);
   if (qExerciseMode === 'diagnostic') fallbackPool = fallbackPool.filter(isAssessmentEligible);
+  if (quizOrigin && !learningCollectionId.startsWith('path_') && answer.grammar_data?.path) {
+    fallbackPool = W.filter(w=>w.grammar_data?.path===answer.grammar_data.path && isTrustedWord(w));
+  } else if (quizOrigin && (learningCollectionId.startsWith('path_') || primaryPool.some(w=>w.grammar_data?.study_level))) {
+    const grade = answer.grammar_data?.study_level;
+    fallbackPool = grade && !learningCollectionId.startsWith('path_') ? W.filter(w=>w.grammar_data?.study_level===grade && isTrustedWord(w))
+      : fallbackPool.filter(w=>wordMatchesActiveLearningScope(w));
+  }
   const distractors = buildDistractors(answer, [...primaryPool, ...fallbackPool], { count: 3, direction });
   return shuffleGroup([answer, ...distractors]);
 }
@@ -6965,6 +7033,7 @@ function renderQuiz() {
   const word = getCurrentQuizWord();
   if (!word) { nextQ(); return; }
 
+  if (PATH_MODES[itemType]) { renderPathExercise(qList[qIdx]); return; }
   if (itemType === 'listening') { renderListeningQuiz(word); return; }
   if (itemType === 'dictation') { renderDictationQuiz(word); return; }
   if (qExerciseMode === 'diagnostic') { renderTranslationQuiz(word, 'ro-to-zh'); return; }
@@ -7010,7 +7079,7 @@ async function recordQuizAnswer(word, type, result, optionsCount = 0) {
     : type === 'listening' ? 'audio-to-meaning-choice'
     : type === 'translation'
       ? `${qExerciseMode === 'diagnostic' || qMode !== 'zh' ? 'ro-to-zh' : 'zh-to-ro'}-choice`
-      : `${type}-choice`;
+      : result.promptMode || `${type}-choice`;
   await recordInteraction(word.ro, memoryCorrect ? 'quiz_correct' : 'quiz_wrong', {
     exerciseType: type,
     promptMode,
@@ -7361,7 +7430,9 @@ function renderLearningEvidenceStats() {
     const rate = summary.byExerciseType[type];
     return { total: sum.total + (rate?.total || 0), correct: sum.correct + (rate?.correct || 0) };
   }, { total: 0, correct: 0 });
+  renderPathStats(events);
   const rates = [
+    ...Object.entries(PATH_MODES).filter(([mode]) => summary.byExerciseType[mode]).map(([mode,name]) => [name, summary.byExerciseType[mode]]),
     ['主动回忆（自评）', summary.byExerciseType.activeRecall],
     ['词义选择', summary.byExerciseType.translation],
     ['听辨正确', summary.listening],
@@ -7619,6 +7690,7 @@ async function importProgressBackup(file) {
     mergeSpellingReviewBackup(payload.spellingReview);
     await restoreRecallRecords(currentUser.id, payload.firstCrossDayRecall);
     const queueRestore = await restoreDailyQueueFromBackup(payload.dailyQueue);
+    if (queueRestore.restored || payload.dailyNewLimit !== undefined) savePathSettings();
     applyFilters();
     upStats();
     renderDailyGoal();
@@ -7828,6 +7900,9 @@ function renderWordDetail(w) {
     ['词性', getPartOfSpeechLabel(normalizePartOfSpeech(w.part_of_speech, w))],
     ['词汇单位', getUnitTypeLabel(normalizeUnitType(w.unit_type, w, w.part_of_speech))],
     ['语法', grammar],
+    ...(w.grammar_data?.path ? [['情景练习',w.level+' · '+w.grammar_data.scene]] : []),
+    ...(pathModel(w) ? [['另一种说法',pathModel(w)[0]],['语气与场合',pathModel(w)[1]]] : []),
+    ...(transferTask(w) ? [['延伸表达',transferTask(w)]] : []),
     ...(w.grammar_data?.study_group ? [['练习分级', `${w.grammar_data.study_level} · ${w.grammar_data.study_group}`]] : []),
     ...(w.cefr ? [['词条级别', w.cefr]] : []),
     ...(w.register ? [['语域', getRegisterLabel(w.register)]] : []),
@@ -8142,7 +8217,8 @@ function practiceFromPage(words, mode, label) {
     showToast('已回到进行中的测验。结束本轮后即可开始所选练习。');
     return;
   }
-  const candidates = filterWordsForContentScope(words.filter(w => w?.ro && w.zh), learningContentScope, {
+  const candidates = filterWordsForContentScope(words.filter(w => w?.ro && w.zh &&
+    (!learningCollectionId.startsWith('path_') || wordMatchesActiveLearningScope(w))), learningContentScope, {
     shouldRetain: shouldRetainWordInTrustedScope
   });
   const exercises = mode === 'translation' ? null : buildExercisePool(candidates, mode);
@@ -8179,7 +8255,8 @@ function listQueueAction(w, limit = getQueueAdmissionLimit()) {
   }
   if (!isUnseenWord(w)) return '';
   if (!wordMatchesLearningCollection(w, learningCollectionId)) {
-    const collection = w.grammar_data?.study_group ? 'scenario_phrasebook'
+    const collection = w.grammar_data?.path ? (w.grammar_data.path==='a1'?'path_a1':'path_c1_'+w.grammar_data.path)
+      : w.grammar_data?.study_group ? 'scenario_phrasebook'
       : (w.learning_track === 'specialist' ? w.specialist_book : w.learning_track);
     if (!wordMatchesLearningCollection(w, collection)) return '';
     return `<button class="queue-btn" onclick="closeWordDetail();setLearningCollection(decodeURIComponent('${encodedArg(collection)}'))">切换到${escapeHtml(getLearningCollectionLabel(collection))}</button>`;
@@ -8250,7 +8327,7 @@ function resetListFilters() {
   const focus = document.getElementById('list-focus-filter');
   if (search) search.value = '';
   if (status) status.value = 'all';
-  if (collection) collection.value = 'all';
+  if (collection) collection.value = learningCollectionId.startsWith('path_') ? learningCollectionId : 'all';
   if (topic) topic.value = 'all';
   if (pos) pos.value = 'all';
   if (focus) focus.value = 'all';
@@ -8276,7 +8353,7 @@ function renderList() {
   ensureListTaxonomyFilters();
   const q = vocabularySearchKey(document.getElementById('search-input')?.value);
   const status = document.getElementById('list-status-filter')?.value || 'all';
-  const collection = document.getElementById('list-collection-filter')?.value || 'all';
+  const collection = learningCollectionId.startsWith('path_') ? learningCollectionId : document.getElementById('list-collection-filter')?.value || 'all';
   const topic = document.getElementById('list-topic-filter')?.value || 'all';
   const pos = document.getElementById('list-pos-filter')?.value || 'all';
   const focusSelect = document.getElementById('list-focus-filter');
@@ -8288,6 +8365,9 @@ function renderList() {
   const levelFilter = document.getElementById('list-study-level-filter');
   levelFilter.hidden = !focused;
   const studyLevel = focused ? levelFilter.value : 'all';
+  const learn = document.getElementById('use-list-level');
+  learn.hidden = studyLevel === 'all';
+  learn.textContent = '学习 ' + studyLevel + ' 词书';
   document.getElementById('list-practice-control').hidden = !focused;
   const practice = focused && document.getElementById('list-practice').checked;
 
@@ -8297,6 +8377,7 @@ function renderList() {
     const normalizedTopic = normalizeTopic(w.topic || w.cat);
     const normalizedPos = normalizePartOfSpeech(w.part_of_speech, w);
     const group = w.grammar_data?.study_group;
+    if (learningCollectionId.startsWith('path_') && !wordMatchesActiveLearningScope(w)) continue;
     if (topic !== 'all' && normalizedTopic !== topic) continue;
     if (pos !== 'all' && normalizedPos !== pos) continue;
     if (collection !== 'all' && !wordMatchesLearningCollection(w, collection)) continue;
@@ -8311,7 +8392,7 @@ function renderList() {
       directMatches.push(w);
       continue;
     }
-    const labels = [w.grammar_data?.usage_note, group, normalizedTopic, normalizedPos,
+    const labels = [w.grammar_data?.scene,w.grammar_data?.usage_note, group, normalizedTopic, normalizedPos,
       getTopicLabel(normalizedTopic), getPartOfSpeechLabel(normalizedPos),
       getUnitTypeLabel(normalizeUnitType(w.unit_type, w, normalizedPos))];
     if (labels.some(value => vocabularySearchKey(value).includes(q))) relatedMatches.push(w);
@@ -8333,7 +8414,7 @@ function renderList() {
     const lv = getProgressLevel(w.ro);
     const stress = getStressDisplay(w);
     const grammar = getGrammarInfo(w);
-    const studyLabel = focused ? `${w.grammar_data.study_level} · ${w.grammar_data.study_group}` : '';
+    const studyLabel = w.grammar_data?.path ? (w.grammar_data.path === 'a1' ? 'A1' : 'C1') + ' · ' + w.grammar_data.scene : focused ? `${w.grammar_data.study_level} · ${w.grammar_data.study_group}` : '';
     if (practice && w.example_ro && w.example_zh) {
       return `<div class="word-row"><span class="word-cat">${escapeHtml(studyLabel)}</span>${renderListUsage(w, true)}</div>`;
     }
@@ -8341,7 +8422,7 @@ function renderList() {
       <div style="min-width:0">
         <div class="word-zh">${escapeHtml(w.zh)}</div>
         <div class="word-ro">${escapeHtml(w.ro)}</div>
-        <div class="word-ipa${isWordUnverified(w) ? ' unverified-text' : ''}">${stressToHtml(stress.text, w.ro)} · ${escapeHtml(grammar)}${stress.note ? ` · ${escapeHtml(stress.note)}` : ''} ${unverifiedBadgeHtml(w)}</div>
+        <div ${w.grammar_data?.path?'hidden':''} class="word-ipa${isWordUnverified(w) ? ' unverified-text' : ''}">${stressToHtml(stress.text, w.ro)} · ${escapeHtml(grammar)}${stress.note ? ` · ${escapeHtml(stress.note)}` : ''} ${unverifiedBadgeHtml(w)}</div>
       </div>
       <div class="word-meta">
         ${studyLabel ? `<div class="word-cat">${escapeHtml(studyLabel)}</div>` : `

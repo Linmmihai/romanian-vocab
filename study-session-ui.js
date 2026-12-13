@@ -143,7 +143,9 @@
     panel.id = PANEL_ID;
     panel.className = 'study-session-panel';
     panel.setAttribute('aria-label', '本次学习预算');
-    if (host.classList?.contains('daily-goal-panel')) host.prepend(panel);
+    const slot = root.document.getElementById('session-slot');
+    if (slot) slot.append(panel);
+    else if (host.classList?.contains('daily-goal-panel')) host.prepend(panel);
     else host.parentNode.insertBefore(panel, host);
     panel.addEventListener('click', onPanelClick);
     panel.addEventListener('change', onPanelChange);

@@ -60,7 +60,17 @@
     { value: 'scenario_phrasebook', label: '生活场景词书' },
     { value: 'quarantine', label: '隔离待核对' }
   ]);
+  const PATHS = Object.freeze({
+    path_a1: 'A1 · 生活入门', path_a2: 'A2 · 独立办事',
+    path_b1: 'B1 · 连贯表达', path_b2: 'B2 · 讨论与协作',
+    path_c1: 'C1 · 综合表达', path_c1_business: 'C1 · 商务沟通',
+    path_c1_deal: 'C1 · 协商谈判', path_c1_daily: 'C1 · 日常交流',
+    path_c1_logic: 'C1 · 观点与逻辑', path_c1_social: 'C1 · 人际与情绪',
+    path_c1_verb: 'C1 · 动词搭配', path_c1_tone: 'C1 · 语体转换'
+  });
   const LEARNING_COLLECTIONS = Object.freeze([
+    ...Object.entries(PATHS).map(([value,label]) => ({value, label,
+      description: '按使用场景和表达任务分级。到期复习优先，新内容只来自本级。'})),
     { value: 'news_core', label: '新闻通用核心', description: '默认课程：通用高频词和跨栏目新闻表达' },
     { value: 'news_extension', label: '新闻扩展词', description: '中频新闻词，适合识读扩展' },
     { value: 'scenario_phrasebook', label: '生活场景词书', description: '日常进阶搭配，以及办事、就医、出行和服务场景表达' },
@@ -321,6 +331,18 @@
   function wordMatchesLearningCollection(word, collection = 'news_core') {
     if (!word || normalizeContentStatus(word.content_status || word.contentStatus) !== 'active') return false;
     const normalizedCollection = normalizeLearningCollection(collection);
+    const path = word.grammar_data?.path;
+    if (normalizedCollection.startsWith('path_')) {
+      if (path) return path === 'a1' ? normalizedCollection === 'path_a1'
+        : normalizedCollection === 'path_c1' || normalizedCollection === 'path_c1_' + path;
+      // Old broad level ranges and difficulty scores are not CEFR evidence.
+      const grade = word.grammar_data?.study_level || word.cefr;
+      if (!grade || !['verified','revised'].includes(word.naturalness_status)) return false;
+      if (grade === 'C1') return false; // Legacy infinitive prompts remain in the daily library.
+      if (/^(a da onorul|a-și satisface stagiul militar|a pune în ghips|a sta de gardă)$/.test(word.ro)) return false;
+      return 'path_' + grade.toLowerCase() === normalizedCollection;
+    }
+    if (path) return false;
     if (normalizedCollection === 'scenario_phrasebook' && word.grammar_data?.study_group) return true;
     if (normalizedCollection.startsWith('specialist_')) {
       return getSpecialistBook(word) === normalizedCollection;
@@ -573,7 +595,7 @@
     CEFR_LEVELS,
     VERIFICATION_STATUSES,
     LEARNING_TRACKS,
-    LEARNING_COLLECTIONS,
+    LEARNING_COLLECTIONS, PATHS,
     SPECIALIST_BOOK_BY_TOPIC,
     normalizeTopic,
     normalizePartOfSpeech,

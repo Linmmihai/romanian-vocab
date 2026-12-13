@@ -33,6 +33,7 @@ const scriptOrder = [
   runtime.script('auth.js'),
   runtime.script('study-session-ui.js'),
   runtime.script('content-quality-ui.js'),
+  runtime.script('paths.js'),
   runtime.script('app.js'),
   runtime.script('pwa.js')
 ].map(script => index.indexOf(script));
@@ -83,7 +84,7 @@ assert(!app.includes('getProgressGrammarQt'), 'app.js must not call the removed 
 
 console.log('architecture verification passed');
 
-for (const file of ['learning-evidence.js', 'content-quality.js', 'study-session.js', 'study-session-ui.js', 'content-quality-ui.js']) {
+for (const file of ['paths.js','data/situations.json','learning-evidence.js', 'content-quality.js', 'study-session.js', 'study-session-ui.js', 'content-quality-ui.js']) {
   assert(build.includes(`'${file}'`), `${file} must be built`);
   assert(serviceWorker.includes(`'./${file}'`), `${file} must be cached for offline use`);
 }

@@ -1,0 +1,31 @@
+const fs = require('node:fs');
+const assert = require('node:assert/strict');
+const vm = require('node:vm');
+const path = require('node:path');
+require('../taxonomy.js');
+const taxonomy=globalThis.RomanianVocabTaxonomy;
+const {words}=require('../data/vocab.json');
+const rows=require('../data/situations.json');
+const scope={};
+vm.runInNewContext(fs.readFileSync(path.join(__dirname,'..','paths.js'),'utf8'),scope);
+const extra=scope.expandSituations(rows);
+const all=[...words,...extra];
+assert.equal(all.length,6109);
+assert.equal(new Set(all.map(w=>w.id)).size,all.length);
+assert.equal(new Set(all.map(w=>taxonomy.normalizedWordKey(w.ro))).size,all.length);
+for(const w of extra) {
+  assert(w.ro && w.zh && !/[\u3400-\u9fff]/.test(w.ro));
+  assert(!taxonomy.looksLikeTemplateWord(w));
+  assert(!taxonomy.wordMatchesLearningCollection(w,'news_core'));
+  assert(!taxonomy.wordMatchesLearningCollection(w,'scenario_phrasebook'));
+  const beginner=w.grammar_data.path==='a1';
+  assert.equal(taxonomy.wordMatchesLearningCollection(w,'path_a1'),beginner);
+  assert.equal(taxonomy.wordMatchesLearningCollection(w,'path_c1'),!beginner);
+  if(!beginner) assert(scope.transferTask(w),w.ro);
+  if(scope.pathModel(w)) assert.notEqual(scope.pathModel(w)[0],w.ro);
+}
+const output=scope.mixPathTiers([Array(14).fill('core'),Array(4).fill('weak'),Array(2).fill('challenge')]);
+assert.equal(output.slice(0,10).filter(t=>t==='weak').length,2);
+assert.equal(output.slice(0,10).filter(t=>t==='challenge').length,1);
+assert.equal(scope.mixPathTiers([[],[],[1,2,3]]).join(','),'1,2,3');
+console.log('Verified distinct path ids, texts, transfer tasks and scoped practice mix.');

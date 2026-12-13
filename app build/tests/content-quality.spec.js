@@ -73,8 +73,9 @@ test('quiz and study use one trusted-word predicate', async ({ page }) => {
   await enterOfflineApp(page);
   const result = await page.evaluate(() => ({
     samePredicate: RomanianVocabQuizEngine.isAssessmentEligible === RomanianVocabContentQuality.isTrustedWord,
-    trustedTotal: W.filter(isTrustedWord).length,
+    trustedTotal: W.filter(w=>!w.grammar_data?.path && isTrustedWord(w)).length,
+    situations: W.filter(w=>w.grammar_data?.path && isTrustedWord(w)).length,
     trustedCore: W.filter(word => word.learning_track === 'news_core' && word.content_status === 'active' && isTrustedWord(word)).length
   }));
-  expect(result).toEqual({ samePredicate: true, trustedTotal: 430, trustedCore: 157 });
+  expect(result).toEqual({ samePredicate: true, trustedTotal: 430, situations: 1100, trustedCore: 157 });
 });
