@@ -33,9 +33,16 @@
     return;
   }
 
+  // The first install claims the already-current page. Reloading here
+  // would discard a quiz started while the offline files were downloading.
+  let controlled = Boolean(navigator.serviceWorker.controller);
   let reloading = false;
   navigator.serviceWorker.addEventListener('controllerchange', () => {
-    if (reloading) return;
+    if (reloading || !navigator.serviceWorker.controller) return;
+    if (!controlled) {
+      controlled = true;
+      return;
+    }
     reloading = true;
     location.reload();
   });

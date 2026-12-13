@@ -14,6 +14,13 @@ const test = base.extend({
         response.end('<html><body>Worker setup</body></html>');
         return;
       }
+      if (state.holdCache && pathname === '/data/grammar-courses.json') {
+        state.releaseCache = () => {
+          response.writeHead(200, { 'Content-Type': 'application/json' });
+          response.end(fs.readFileSync(path.resolve(webRoot, 'data/grammar-courses.json')));
+        };
+        return;
+      }
       if (state.failVocabulary && pathname === '/data/vocab.json') {
         state.failures++;
         response.writeHead(503);
@@ -168,6 +175,25 @@ test('recording failure falls back to Romanian synthesis and counts only success
 });
 
 test.describe('production PWA behavior', () => {
+
+test('first cache activation leaves an in-progress business exercise open', async ({ page, pwaServer }) => {
+  pwaServer.state.holdCache = true;
+  await page.goto(pwaServer.url + '/');
+  await page.getByRole('button', { name: '离线使用本机词库' }).click();
+  await page.click('#quick-business');
+  await expect(page.locator('#course-name')).toHaveText('C1 · 商务沟通');
+  await page.click('#start-practice');
+  await page.click('#path-reveal');
+  const question = await page.locator('.quiz-q').textContent();
+  await expect.poll(() => typeof pwaServer.state.releaseCache).toBe('function');
+  pwaServer.state.holdCache = false;
+  pwaServer.state.releaseCache();
+  await page.waitForFunction(() => navigator.serviceWorker.controller);
+  await expect(page.locator('#path-ok')).toBeVisible();
+  await expect(page.locator('.quiz-q')).toHaveText(question);
+  await page.click('#path-ok');
+  await expect(page.locator('#qnxt')).toBeVisible();
+});
 
 test('worker prepares first offline visit and preserves unrelated caches', async ({ page, context, pwaServer }) => {
   await page.goto(pwaServer.url + '/worker-test.html');
