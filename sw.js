@@ -1,5 +1,5 @@
 const CACHE_PREFIX = 'ro-vocab-pwa-';
-const CACHE_NAME = 'ro-vocab-pwa-v61-simple-study';
+const CACHE_NAME = 'ro-vocab-pwa-v64-card-focus';
 const APP_SHELL_PATHS = [
   './',
   './index.html',

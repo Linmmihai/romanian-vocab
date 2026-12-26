@@ -21,11 +21,25 @@ for(const w of extra) {
   const beginner=w.grammar_data.path==='a1';
   assert.equal(taxonomy.wordMatchesLearningCollection(w,'path_a1'),beginner);
   assert.equal(taxonomy.wordMatchesLearningCollection(w,'path_c1'),!beginner);
-  if(!beginner) assert(scope.transferTask(w),w.ro);
+  const {usage_note,focus}=w.grammar_data;
+  assert(usage_note && /[一-龥]/u.test(usage_note),w.ro);
+  if (focus) assert(w.ro.includes(focus) && focus!==w.ro.replace(/[.!?,]+$/,''),w.ro);
+  assert(!usage_note.includes(w.ro),w.ro);
   if(scope.pathModel(w)) assert.notEqual(scope.pathModel(w)[0],w.ro);
+}
+assert.equal(new Set(extra.map(w=>w.grammar_data.usage_note)).size,extra.length);
+const {examples}=require('../data/examples.json');
+for(const w of words) {
+  const focus=w.grammar_data.example_focus;
+  assert(focus && w.example_ro.includes(focus),w.ro);
+  assert(!/^(mă|te|se|ne|vă)$/iu.test(focus) || w.part_of_speech!=='verb',w.ro);
+  const [sample]=examples[w.ro.toLocaleLowerCase('ro')];
+  assert.equal(sample.focus,focus,w.ro);
+  assert.equal(sample.ro,w.example_ro,w.ro);
+  assert.equal(sample.zh,w.example_zh,w.ro);
 }
 const output=scope.mixPathTiers([Array(14).fill('core'),Array(4).fill('weak'),Array(2).fill('challenge')]);
 assert.equal(output.slice(0,10).filter(t=>t==='weak').length,2);
 assert.equal(output.slice(0,10).filter(t=>t==='challenge').length,1);
 assert.equal(scope.mixPathTiers([[],[],[1,2,3]]).join(','),'1,2,3');
-console.log('Verified distinct path ids, texts, transfer tasks and scoped practice mix.');
+console.log('Verified distinct path ids, texts, target forms, usage notes and scoped practice mix.');

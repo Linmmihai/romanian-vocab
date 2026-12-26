@@ -166,3 +166,85 @@ test('one account recovers its selection on another device, without sharing offl
   });
   expect(result).toEqual(['path_c1_deal',14,'rewrite',null]);
 });
+
+test('商务卡片逐句显示用法，翻面保留原答案，换课清空提示',async({page})=>{
+  await enter(page);
+  await page.click('#quick-business');
+  for (const [width,height] of [[320,568],[375,667],[1440,900]]) {
+    await page.setViewportSize({width,height});
+    const result=await page.evaluate(()=>{
+      const cards=getLearningCollectionWords();
+      const notes=new Set();
+      const overflow=[];
+      const face=document.querySelector('#main-card .card-face');
+      for(const w of cards) {
+        renderCardFront(w);
+        face.querySelector('details').open=true;
+        const note=face.querySelector('.usage-note')?.textContent;
+        if(note && !note.includes(w.ro)) notes.add(note);
+        if(face.scrollWidth>face.clientWidth+1 || face.scrollHeight>face.clientHeight+1) overflow.push(w.id);
+      }
+      flashOverrideRo=cards.find(w=>w.id===8948).ro;
+      renderCard();
+      return {count:notes.size,overflow};
+    });
+    expect(result).toEqual({count:200,overflow:[]});
+  }
+  await expect(page.locator('#fc-front-example')).toContainText('cu albastru');
+  await expect(page.locator('#fc-front-example .usage-note')).toBeHidden();
+  await page.click('#fc-front-example summary');
+  await expect(page.locator('#fc-front-example .usage-note')).toBeVisible();
+  await expect(page.locator('#main-card')).toHaveAttribute('aria-expanded','false');
+  await page.click('#fc-zh');
+  await expect(page.locator('#main-card')).toHaveAttribute('aria-expanded','true');
+  await expect(page.locator('#fc-ro')).toHaveText('Am marcat modificările cu roșu.');
+  await change(page,'A1');
+  await expect(page.locator('#fc-front-example')).not.toContainText('cu albastru');
+  await expect(page.locator('#fc-front-example .usage-note')).toBeHidden();
+});
+
+test('词卡提示与当前词形对齐，旧句仍能定位原学习记录',async({page})=>{
+  await enter(page);
+  const result=await page.evaluate(()=>{
+    const errors=[];
+    for(const w of W) {
+      const g=w.grammar_data;
+      renderFrontExampleRecall('fc-front-example',w,g.path ? null : getSyncExampleSentence(w));
+      const el=document.getElementById('fc-front-example');
+      if (g.path) {
+        if (el.querySelector('.usage-note')?.textContent!==g.usage_note) errors.push(w.id);
+      } else {
+        const example=getSyncExampleSentence(w);
+        if (!example?.focus || !exampleHtml(example).includes('<mark>'+escapeHtml(example.focus)+'</mark>')) errors.push(w.id);
+      }
+      if (el.querySelector('details[open]')) errors.push(w.id);
+    }
+    const corrected=getWordByRo('A ieșit la apă.');
+    return [W.length,errors,corrected?.id,corrected?.ro];
+  });
+  expect(result).toEqual([6109,[],9304,'A intrat la apă.']);
+  await page.evaluate(()=>{ flashOverrideRo='absolut'; renderCard(); });
+  await page.locator('#fc-front-example summary').press('Enter');
+  await expect(page.locator('#fc-front-example .usage-note')).toContainText('garanție ____');
+  await page.click('#fc-zh');
+  await expect(page.locator('#fc-example mark')).toHaveText('absolută');
+});
+
+test('需加强卡片在情景句和普通词之间切换时重置提示与例句',async({page})=>{
+  await page.setViewportSize({width:375,height:667});
+  await enter(page);
+  await page.evaluate(()=>{
+    switchPage('wrongbook');
+    wbList=[getWordByRo('A intrat la apă.'),getWordByRo('absolut')];
+    wbIdx=0;
+    renderWrongbookCard();
+  });
+  await page.click('#wb-front-example summary');
+  await expect(page.locator('#wb-front-example .usage-note')).toBeVisible();
+  await page.click('#wb-zh');
+  await expect(page.locator('#wb-ipa mark')).toHaveText('intrat la apă');
+  await page.evaluate(()=>{wbIdx=1;renderWrongbookCard()});
+  await expect(page.locator('#wb-front-example .usage-note')).toBeHidden();
+  await expect(page.locator('#wb-phint')).not.toContainText('缩水');
+  await expect(page.locator('#wb-example mark')).toHaveText('absolută');
+});

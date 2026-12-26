@@ -1,11 +1,14 @@
 // Practice units are contextual sentences. Their path is a task level, not
 // a certification of the CEFR level or the stress of each component word.
 function expandSituations(rows) {
-  return rows.map(([id,path,scene,ro,zh],i) => {
+  return rows.map(([id,path,scene,ro,zh,usageNote],i) => {
     const topic = ['business','deal'].includes(path) ? 'work_management'
       : ['logic','tone','social'].includes(path) ? 'people_society' : 'daily_life';
     return {id,ro,zh,cat:topic,topic,part_of_speech:'expression',unit_type:'sentence_pattern',
-      grammar_data:{path,scene,sequence:i+1,part_of_speech:'expression'},
+      grammar_data:{path,scene,
+        usage_note:Array.isArray(usageNote) ? usageNote.join(' · ') : usageNote,
+        focus:Array.isArray(usageNote) ? usageNote[0] : '',
+        sequence:i+1,part_of_speech:'expression'},
       level:path==='a1'?'A1':'C1',cefr:path==='a1'?'A1':null,
       difficulty:path==='a1'?'beginner':'advanced',source:'situations_20261212',
       learning_track:'scenario_phrasebook',content_status:'active',naturalness_status:'revised',
@@ -275,7 +278,7 @@ function renderPathExercise(task) {
   const scene = word.grammar_data?.scene || word.grammar_data?.study_group || getTopicLabel(word.topic);
   const label = PATH_MODES[type];
   const area = document.getElementById('quiz-area');
-  const transfer = type==='scenario' && transferTask(word);
+  const usage = word.grammar_data?.usage_note;
   const choice = type==='register';
   const gap = type==='gap';
   const tokens=answer.trim().split(/\s+/);
@@ -285,11 +288,11 @@ function renderPathExercise(task) {
     '<div class="quiz-q">'+escapeHtml(question)+'</div>'+
     (type==='rewrite'?'<div class="path-answer" lang="ro">'+escapeHtml(original)+'</div>':'')+
     '<div class="quiz-sub">'+escapeHtml(gap?word.zh+' · 补全原句，注意变音符号':PATH_MODE_NOTES[type])+'</div>'+
-    (transfer?'<div class="path-transfer">延伸表达 · '+escapeHtml(transfer)+'</div>':'')+
     (choice?'<div class="opts">'+shuffleGroup([original,answer]).map(s=>renderExerciseAnswerButton(s,escapeHtml(s))).join('')+'</div>'
       :gap?'<form id="gap-form" class="path-actions"><input id="gap-input" lang="ro" autocomplete="off" aria-label="补全原句" placeholder="输入缺少的词" required><button class="btn-primary">核对</button></form>'
       :'<div id="path-cue" lang="ro"></div><div class="path-actions" id="path-first"><button class="btn-secondary" id="path-hint">给个提示</button><button class="btn-primary" id="path-reveal">查看参考说法</button></div>'+
         '<div hidden id="path-model" class="path-answer"><strong lang="ro">'+escapeHtml(answer)+'</strong>'+escapeHtml(word.zh)+
+        (usage?'<div class="path-transfer">'+escapeHtml(usage)+'</div>':'')+
         (pathModel(word)?'<br>'+escapeHtml(pathModel(word)[1]):'')+
         '<div class="path-actions"><button class="btn-secondary" id="path-retry">还需练习</button><button class="btn-primary" id="path-ok">能说出来</button></div></div>')+
     '<div class="quiz-fb" id="qfb" role="status"></div><button class="next-btn" id="qnxt" style="display:none" onclick="nextQ()">下一题 →</button>';
@@ -382,82 +385,4 @@ function renderPathStats(events) {
     configureQuiz({mode,scope:'smart',size:20,difficulty:'standard'},{navigate:true,start:true});
   };
   box.append(document.createElement('br'),button);
-}
-
-// Transfer tasks are deliberately open-ended. Score the communicative goal
-// and not a literal match with the reference sentence.
-const TRANSFER = {
-  预约洽谈:'说明自己哪天方便，同时给对方留出另选时间的余地。',
-  主持会议:'让下一位与会者知道现在轮到谁、接下来谈什么。',
-  讨论分歧:'先承认对方说得有道理的部分，再提出不同看法。',
-  会后跟进:'补充下一步由谁负责、何时回复，避免含糊承诺。',
-  邮件往来:'把这句话放进给客户的简短邮件，保持称呼和语气一致。',
-  文件修订:'指出需要采用哪一版，以及上一版如何处理。',
-  推进项目:'区分已经完成的事项和仍需确认的安排。',
-  任务分工:'再明确一项责任边界，让同事知道谁做决定。',
-  交付期限:'再给出一个能兑现的时间点，说明它的前提。',
-  资源预算:'说明这一变动对另外一项开支有什么影响。',
-  数据汇报:'加上比较基准，避免把短期波动说成长期趋势。',
-  客户接洽:'用开放式问题请对方进一步说明需求。',
-  产品演示:'从客户的使用场景出发，举一个具体例子。',
-  供应商询价:'进一步确认报价是否含税或含运费。',
-  订单处理:'补充订单细节，请对方复核。',
-  财务核对:'客观说明账面差异，避免暗示对方有过错。',
-  处理投诉:'先回应对方的不便，再提出可执行的下一步。',
-  招聘面谈:'用一个具体经历展开，区分个人贡献和团队成果。',
-  工作交接:'补充一项待办和一位联系人。',
-  视频会议:'让对方知道如何继续刚才中断的讨论。',
-  探明意向:'补一句追问，区分对方的偏好和硬性条件。',
-  议价:'给出一个依据，再把话题引向可调整的条件。',
-  提出条件:'指出条件不满足时的替代安排。',
-  让步交换:'说清楚让步对应的交换条件。',
-  暂缓承诺:'补充说明谁来确认以及何时能给准信。',
-  礼貌拒绝:'简短说明理由，保留未来合作的可能。',
-  替代方案:'比较备选方案与原方案的一个具体差异。',
-  风险分担:'补充风险触发的条件及双方各自的责任。',
-  合同措辞:'把口头约定改成一句不含歧义的书面表述。',
-  权责边界:'指出什么情况下需获得另一方同意。',
-  催促履约:'给出明确的回复期限，保持克制。',
-  打破僵局:'找出仍有共识的一点，并提议下一步。',
-  达成共识:'区分已经谈妥的条件和尚未确定的细节。',
-  续约退出:'补充说明现有承诺将如何处理。',
-  代理合作:'追问一项可衡量的合作条件。',
-  约朋友:'补充一个时间选择，让朋友无需特意迁就你。',
-  临时变化:'说明变化，给对方一个重新安排的选择。',
-  顺路帮忙:'说明是否顺路，给对方留出拒绝的余地。',
-  做客:'换成第一次去长辈家做客时的说法。',
-  聚餐结账:'换成与不熟悉的同事一起吃饭时的说法。',
-  购物退换:'再说明一个具体需求并请店员给出替代方案。',
-  租房看房:'向中介追问一项未说清的条件。',
-  家务维修:'说明从何时开始、在什么情况下出现问题。',
-  邻里沟通:'在不指责邻居的前提下商量一个解决办法。',
-  通勤路况:'向等你的人解释这对到达时间的影响。',
-  出行安排:'再询问一个备选班次或住宿方案。',
-  办事排队:'向工作人员确认下一步需要做什么。',
-  电话联系:'加一句安排回电或结束通话的话。',
-  聊近况:'自然地把话题转回对方身上。',
-  休息状态:'向同事说明自己的状态，同时提出一个小调整。',
-  时间管理:'补充你打算优先处理的事和原因。',
-  聊天气:'顺势提出调整今天的计划。',
-  兴趣喜好:'比较过去和现在的偏好，并说明变化原因。',
-  讲述偶遇:'用过去时补上一句当时发生的意外细节。',
-  适应新生活:'补充一个刚来时和现在的对比。',
-  表达理解:'接一句开放式提问，避免急着给建议。',
-  安慰鼓励:'先承认对方的感受，再用自己的话表示支持。',
-  道歉补救:'具体说明下一次你会怎样处理。',
-  消除误会:'区分自己的本意和对方听到的意思。',
-  设立界限:'把同一条界限分别说给朋友和同事听。',
-  委婉相劝:'补上一句，把决定权留给对方。',
-  表达不满:'指出具体行为和影响，避免评价对方的人品。',
-  缓和争执:'建议双方什么时候重新讨论。',
-  赞赏感谢:'说明对方做的哪件小事帮到了你。',
-  替人着想:'给对方一个无需解释就可以拒绝的选项。'
-};
-function transferTask(w) {
-  const {path,scene}=w.grammar_data || {};
-  if (!path || path==='a1') return '';
-  if (path==='verb') return '保留这个动词搭配，换一个人称或时态讲自己的经历。';
-  if (path==='tone') return scene==='熟人间的说法'?'把同样的意思改写给初次联系的客户。':'把同样的意思说给熟悉的朋友听。';
-  if (path==='logic') return '用这个表达讨论远程办公，补充一个理由或反例。';
-  return TRANSFER[scene] || '';
 }

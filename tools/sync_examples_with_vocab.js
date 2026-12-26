@@ -16,7 +16,9 @@ for (const word of words) {
   const ro = String(word.example_ro || '').trim();
   const zh = String(word.example_zh || '').trim();
   if (!ro || !zh) throw new Error(`Incomplete primary example for id ${word.id}`);
-  examples[key] = [{ ro, zh, source: word.source || 'vocabulary primary example' }];
+  const focus = word.grammar_data?.example_focus;
+  if (focus && !ro.includes(focus)) throw new Error('Stale example focus for ' + word.ro);
+  examples[key] = [{ ro, zh, focus, source: word.source || 'vocabulary primary example' }];
 }
 
 const output = JSON.stringify({

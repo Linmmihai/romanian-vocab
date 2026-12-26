@@ -70,7 +70,7 @@ const WORDS_LOAD_TIMEOUT_MS = 3500;
 const BUNDLED_WORDS_LOAD_TIMEOUT_MS = 6000;
 // v3 invalidates caches created before online users became cloud-first. Those
 // caches can contain deleted word IDs that violate progress.word_id's FK.
-const VOCAB_DATA_VERSION = '20261129-vocab-usage';
+const VOCAB_DATA_VERSION = '20261226-card-focus';
 const LEGACY_WORDS_CACHE_PREFIX = 'words_cache:';
 const PENDING_PROGRESS_RETRY_LIMIT = 25;
 const PENDING_PROGRESS_RETRY_CONCURRENCY = 5;
@@ -970,7 +970,7 @@ function applyPendingDailyEventsToState(userId, date, cloudQueue = null, cloudLo
 }
 
 function normalizeProgressWordRoKey(value) {
-  return String(value || '')
+  return String(value || '').replace(/^a ieșit la apă\.$/iu, 'A intrat la apă.')
     .normalize('NFC')
     .trim()
     .replace(/\s+/g, ' ')
@@ -1708,6 +1708,13 @@ function writeProgressMemoryBackup(userId, wordId, wordRo, memory = {}) {
   }
 }
 
+async function loadSituationCards() {
+  const extra = await fetchWithTimeout('./data/situations.json?v=20261226-focus', {cache:'reload'},
+    BUNDLED_WORDS_LOAD_TIMEOUT_MS, '情景词书读取超时');
+  if (!extra.ok) throw new Error('情景词书暂不可用');
+  return expandSituations(await extra.json());
+}
+
 async function loadBundledWords() {
   const response = await fetchWithTimeout(
     `./data/vocab.json?v=${encodeURIComponent(VOCAB_DATA_VERSION)}`,
@@ -1718,10 +1725,7 @@ async function loadBundledWords() {
   if (!response.ok) throw new Error('本地词库读取失败');
   const payload = await response.json();
   const words = Array.isArray(payload) ? payload : (payload.words || []);
-  const extra = await fetchWithTimeout('./data/situations.json?v=20261212', {cache:'reload'},
-    BUNDLED_WORDS_LOAD_TIMEOUT_MS, '情景词书读取超时');
-  if (!extra.ok) throw new Error('情景词书暂不可用');
-  words.push(...expandSituations(await extra.json()));
+  words.push(...await loadSituationCards());
   console.info(`Words loaded from bundled file: ${words.length}`);
   return words;
 }
@@ -1832,7 +1836,7 @@ function mergeCloudProgress(localProgress = {}, cloudRow = null) {
 function normalizeRoArray(values = []) {
   const seen = new Set();
   return (Array.isArray(values) ? values : [])
-    .map(value => String(value || '').trim())
+    .map(value => String(value || '').trim().replace(/^a ieșit la apă\.$/iu, 'A intrat la apă.'))
     .filter(Boolean)
     .filter(value => {
       const key = value.toLocaleLowerCase('ro');
@@ -1950,6 +1954,20 @@ async function apiLoadWords(options = {}) {
     }
     if (all.length) {
       console.info(`Words loaded from cloud: ${all.length}`);
+      // Keep cloud membership and IDs. Attach local hints only to matching prompts.
+      if (all.some(w=>w.grammar_data?.path)) {
+        try {
+          const notes = new Map((await loadSituationCards()).map(w=>[normalizeProgressWordRoKey(w.ro),w]));
+          for (const w of all) {
+            const local = notes.get(normalizeProgressWordRoKey(w.ro));
+            if (!local || local.zh !== w.zh || local.grammar_data.path !== w.grammar_data?.path) continue;
+            const {usage_note,focus} = local.grammar_data;
+            w.grammar_data = {...w.grammar_data,usage_note,focus};
+          }
+        } catch (error) {
+          console.warn('情景用法提示暂不可用', error);
+        }
+      }
       return all;
     }
     return loadBundledWords();

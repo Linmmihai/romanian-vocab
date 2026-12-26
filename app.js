@@ -225,6 +225,7 @@ function roKey(value) {
       .toLocaleLowerCase('ro');
   }
   return normalizeWordText(value)
+    .replace(/^a ieșit la apă\.$/iu, 'A intrat la apă.')
     .replace(/[şŞ]/g, match => match === 'Ş' ? 'Ș' : 'ș')
     .replace(/[ţŢ]/g, match => match === 'Ţ' ? 'Ț' : 'ț')
     .toLocaleLowerCase('ro');
@@ -2829,16 +2830,41 @@ function normalizeCategory(cat) {
   return normalizeTopic(cat);
 }
 
+// Apply only to the exact legacy gloss. Preserve edits from the shared vocabulary.
+const LEGACY_GLOSSES = new Map([["proprietate", ["财产", "财产；所有权"]],
+  ["desen", ["素描", "图画；素描"]],
+  ["marfă", ["商品", "货物；商品"]],
+  ["acuzare", ["起诉", "指控；控诉"]],
+  ["înscriere", ["注册", "报名；注册"]],
+  ["master", ["考研", "硕士课程；硕士学位"]],
+  ["pescuit", ["渔业", "捕鱼；垂钓"]],
+  ["prejudiciu", ["侵权", "损害；损失"]],
+  ["orez", ["水稻", "大米；米饭；水稻"]],
+  ["vopsea", ["油漆", "油漆；涂料；颜料"]],
+  ["a încărca telefonul", ["充电", "给手机充电"]],
+  ["comod", ["方便的", "舒适的；方便的"]],
+  ["palton", ["外套", "大衣"]],
+  ["rond", ["十字路口", "环岛；环形路口"]],
+  ["întârziere", ["延误", "延误；晚点"]],
+  ["a lipi", ["粘起来", "粘贴；粘起来"]],
+  ["fierbinte", ["热乎的", "滚烫的；很热的"]],
+  ["a lăsa la dospit", ["发酵", "让面团发酵"]],
+  ["a lăsa aluatul la dospit", ["发面", "把面团放着醒发"]],
+  ["a ciocni paharele", ["敬酒", "碰杯"]],
+  ["raft de frigider", ["冷藏室", "冰箱搁板"]]]);
 const WORD_TEXT_CORRECTIONS = Object.freeze({
+  'A ieșit la apă.': { ro: 'A intrat la apă.' },
   'poștas': { ro: 'poștaș', ipa: 'poștAș' }
 });
 
 function normalizeWordCategory(word) {
   const normalizedRo = normalizeWordText(word.ro);
   const correction = WORD_TEXT_CORRECTIONS[normalizedRo] || {};
+  const gloss = LEGACY_GLOSSES.get(normalizedRo);
   const corrected = {
     ...word,
     ...correction,
+    ...(gloss && word.zh === gloss[0] ? {zh:gloss[1]} : {}),
     ro: correction.ro || normalizedRo,
     rawCat: word.rawCat ?? word.cat
   };
@@ -5148,12 +5174,6 @@ function renderCardFront(w) {
     setText('fc-front-hint','先说出完整句子，再点卡片对照');
   }
   renderFrontExampleRecall('fc-front-example', w, w.grammar_data?.path ? null : getSyncExampleSentence(w));
-  const transfer=transferTask(w);
-  if (transfer) {
-    const example=document.getElementById('fc-front-example');
-    example.style.display='';
-    example.innerHTML='<div class="front-recall-label">延伸表达</div>'+escapeHtml(transfer);
-  }
 }
 
 function renderCardBack(w) {
@@ -5163,8 +5183,8 @@ function renderCardBack(w) {
   const stress = getStressDisplay(w);
   if (w.grammar_data?.path) {
     setText('fc-cat2',w.grammar_data.scene + taskType);
-    setText('fc-ipa',w.ro);
-    setText('fc-phint',w.zh + (pathModel(w) ? '\n' + pathModel(w)[1] : ''));
+    document.getElementById('fc-ipa').innerHTML = highlightUsage(w.ro, w.grammar_data.focus);
+    setText('fc-phint',[w.zh, w.grammar_data.usage_note, pathModel(w)?.[1]].filter(Boolean).join('\n'));
     document.getElementById('fc-phint').classList.remove('unverified-text');
     renderAnswerConsequences(w);
     return;
@@ -5750,7 +5770,7 @@ function bindCardGesture(cardId, handlers) {
 
   card.addEventListener('pointerdown', (event) => {
     if (event.button !== undefined && event.button !== 0) return;
-    if (event.target.closest('button,a,input,textarea,select')) return;
+    if (event.target.closest('button,a,input,textarea,select,.recall-help')) return;
     pointerId = event.pointerId;
     startX = event.clientX;
     startY = event.clientY;
@@ -5813,6 +5833,7 @@ function setCardFlipAccessibility(cardId, isFlipped) {
   card.setAttribute('aria-expanded', isFlipped ? 'true' : 'false');
   card.setAttribute('aria-label', isFlipped ? '翻回题目' : '翻转查看答案');
   const faces = card.querySelectorAll('.card-face');
+  if (faces[0]) faces[0].inert = isFlipped;
   faces[0]?.setAttribute('aria-hidden', isFlipped ? 'true' : 'false');
   faces[1]?.setAttribute('aria-hidden', isFlipped ? 'false' : 'true');
   if (cardId === 'main-card') {
@@ -6106,8 +6127,21 @@ function renderWrongbookCard() {
   document.getElementById('wb-cat2').textContent = getClassificationSummary(w, { includeUnit: true });
   document.getElementById('wb-zh').textContent = w.zh;
   document.getElementById('wb-ro').textContent = w.ro;
-  setStressHtml('wb-ipa', w);
-  setGrammarText('wb-phint', w, stress);
+  const situation = !!w.grammar_data?.path;
+  const example = situation ? null : getSyncExampleSentence(w);
+  document.getElementById('wb-card').classList.toggle('situation', situation);
+  renderFrontExampleRecall('wb-front-example',w,example);
+  renderExampleBlock('wb-example',example);
+  if (situation) {
+    setText('wb-cat',w.grammar_data.scene);
+    setText('wb-cat2',w.grammar_data.scene);
+    document.getElementById('wb-ipa').innerHTML = highlightUsage(w.ro,w.grammar_data.focus);
+    setText('wb-phint',w.grammar_data.usage_note || w.zh);
+    document.getElementById('wb-phint').classList.remove('unverified-text');
+  } else {
+    setStressHtml('wb-ipa', w);
+    setGrammarText('wb-phint', w, stress);
+  }
   document.getElementById('wb-count').textContent = (wbIdx + 1) + ' / ' + wbList.length;
   const missed = Math.max(0, Number(p.qt || 0) - Number(p.qr || 0));
   document.getElementById('wb-wrong-count').textContent = `累计错 ${Math.max(wrongCount, missed)} 次`;
@@ -7837,7 +7871,6 @@ function renderWordDetail(w) {
     ['语法', grammar],
     ...(w.grammar_data?.path ? [['情景练习',w.level+' · '+w.grammar_data.scene]] : []),
     ...(pathModel(w) ? [['另一种说法',pathModel(w)[0]],['语气与场合',pathModel(w)[1]]] : []),
-    ...(transferTask(w) ? [['延伸表达',transferTask(w)]] : []),
     ...(w.grammar_data?.study_group ? [['练习分级', `${w.grammar_data.study_level} · ${w.grammar_data.study_group}`]] : []),
     ...(w.cefr ? [['词条级别', w.cefr]] : []),
     ...(w.register ? [['语域', getRegisterLabel(w.register)]] : []),
@@ -7884,7 +7917,10 @@ function buildExampleSentence(w) {
   const zh = String(w?.zh || '').trim();
   const savedRo = String(w?.example_ro || w?.exampleRo || w?.sentence_ro || '').trim();
   const savedZh = String(w?.example_zh || w?.exampleZh || w?.sentence_zh || '').trim();
-  if (savedRo) return { ro: savedRo, zh: savedZh };
+  if (savedRo) {
+    const focus = w.grammar_data?.example_focus;
+    return {ro:savedRo, zh:savedZh, focus:focus && savedRo.includes(focus) ? focus : ''};
+  }
   return null;
 }
 
@@ -7899,22 +7935,30 @@ function getPrimaryExampleSentence(w) {
 function renderFrontExampleRecall(id, w, example) {
   const el = document.getElementById(id);
   if (!el) return;
-  if (!w || !example?.zh) {
-    el.style.display = 'none';
-    el.innerHTML = '';
-    return;
+  const usage = w?.grammar_data?.usage_note;
+  const context = example?.zh && (buildChineseCloze(example.zh, w.zh) || example.zh);
+  const gap = example?.focus && example.ro.replaceAll(example.focus, '____');
+  const showGap = gap && /[a-zăâîșț]/iu.test(gap) && !gap.toLocaleLowerCase('ro').includes(example.focus.toLocaleLowerCase('ro'));
+  const label = showGap ? '看罗语填空提示' : '看用法提示';
+  el.style.display = context || usage || showGap ? '' : 'none';
+  el.innerHTML = (context ? `<div class="front-recall-label">例句语境</div>
+    <div class="front-recall-zh">${escapeHtml(context)}</div>` : '') +
+    (showGap || usage ? `<details class="recall-help">
+      <summary>${label}</summary>
+      <div class="usage-note"${showGap ? ' lang="ro"' : ''}>${escapeHtml(showGap ? gap : usage)}</div>
+    </details>` : '');
+  const help = el.querySelector('details');
+  if (help) {
+    // The surrounding card also handles click, Space and Enter to flip.
+    help.onclick = help.onkeydown = event => event.stopPropagation();
   }
-  const cloze = buildChineseCloze(example.zh, w.zh);
-  if (!cloze) {
-    el.style.display = 'none';
-    el.innerHTML = '';
-    return;
-  }
-  el.style.display = '';
-  el.innerHTML = `
-    <div class="front-recall-label">语境提示</div>
-    <div class="front-recall-zh">${escapeHtml(cloze)}</div>
-    <div class="front-recall-cloze">请用罗语补全空格</div>`;
+}
+
+function highlightUsage(text, focus) {
+  const at = focus ? text.indexOf(focus) : -1;
+  if (at < 0) return escapeHtml(text);
+  return escapeHtml(text.slice(0,at)) + '<mark>' + escapeHtml(focus) + '</mark>' +
+    escapeHtml(text.slice(at + focus.length));
 }
 
 function buildChineseCloze(sentence, gloss) {
@@ -7922,11 +7966,11 @@ function buildChineseCloze(sentence, gloss) {
   const candidates = String(gloss || '')
     .split(/[；;、/，,（）()]+/)
     .map(value => value.trim())
-    .filter(value => value.length >= 1)
+    .filter(value => value.length >= 2)
     .sort((a, b) => b.length - a.length);
   const match = candidates.find(candidate => text.includes(candidate));
   if (!text || !match) return '';
-  return text.replace(match, '____');
+  return text.replaceAll(match, '____');
 }
 
 function hashText(value) {
@@ -7953,6 +7997,7 @@ function getPrimaryLocalExample(w) {
   if (!selected?.ro) return null;
   return {
     ro: selected.ro,
+    focus: selected.focus && selected.ro.includes(selected.focus) ? selected.focus : '',
     zh: selected.zh || '',
     source: selected.source || 'local corpus'
   };
@@ -7987,7 +8032,7 @@ function exampleHtml(example) {
   if (!example) return '';
   const source = example.source ? `<div class="example-source">来源：${escapeHtml(example.source)}</div>` : '';
   const zh = example.zh ? `<div class="example-zh">${escapeHtml(example.zh)}</div>` : '<div class="example-zh">暂无中文翻译</div>';
-  return `<div class="example-ro">${escapeHtml(example.ro || '')}</div>
+  return `<div class="example-ro" lang="ro">${highlightUsage(example.ro || '', example.focus)}</div>
     ${zh}
     ${source}`;
 }

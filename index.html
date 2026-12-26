@@ -164,6 +164,10 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .front-recall{margin-top:18px;width:100%;max-width:460px;background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius);padding:12px 14px;text-align:left}
 .front-recall-label{font-size:11px;color:var(--text3);font-weight:800;margin-bottom:6px}
 .front-recall-zh{font-size:14px;color:var(--text);line-height:1.55;margin-bottom:8px}
+.recall-help summary{color:var(--blue-text);font-size:14px;font-weight:650;cursor:pointer;padding:4px 0}
+.recall-help[open] summary{margin-bottom:5px}
+.card mark,.example-ro mark{background:var(--blue-bg);color:var(--blue-text);font-weight:750;border-radius:3px}
+.usage-note{font-size:14px;line-height:1.6;overflow-wrap:anywhere}
 .front-recall-cloze{font-size:13px;color:var(--blue-text);font-weight:750;line-height:1.45}
 .card-prompt-cue{font-size:11px;color:var(--text2);background:var(--bg3);border:1px solid var(--border);padding:3px 10px;border-radius:99px}
 .card-history-note{display:none;font-size:12px;font-weight:750;color:var(--yellow-text);background:var(--yellow-bg);border:1px solid var(--yellow-border);border-radius:99px;padding:4px 10px;margin-top:9px}
@@ -625,10 +629,15 @@ body:has(#learning-collection-select[open]){overflow:hidden}
 #main-card .card-zh{font-size:clamp(22px,4vw,30px);line-height:1.5;text-align:center;text-wrap:balance}
 #main-card.situation .card-stress-label,#main-card.situation .card-back-grammar-label,#main-card.situation .card-example{display:none}
 #main-card.situation .card-back-top{flex:1;justify-content:center;background:white}
-#main-card.situation .card-back-grammar{flex:none}
+#main-card.situation .card-back-grammar{flex:0 1 auto;max-height:52%}
 #main-card.situation .card-stress-word{font-size:clamp(20px,4vw,27px);line-height:1.4}
 #main-card.situation #fc-phint{white-space:pre-line;line-height:1.6}
+#wb-card .card-back-grammar{overflow:auto;min-height:0}
+#wb-card.situation .card-back-grammar-label{display:none}
+#wb-card.situation .card-stress-word{font-size:22px}
 #main-card.situation .card-hint-txt{color:var(--text2)}
+.card:has(.usage-note){display:grid;grid-template-columns:minmax(0,1fr)}
+.card:has(.usage-note) .card-face:first-child{position:relative;overflow:visible}
 #main-card .card-stress-word{overflow-wrap:anywhere}
 .path-answer{padding:18px 14px;margin:14px 0;text-align:center;background:var(--blue-bg);border-radius:12px;line-height:1.7;overflow-wrap:anywhere}
 .path-answer strong{display:block;font-size:20px}
@@ -932,6 +941,7 @@ body:has(#learning-collection-select[open]){overflow:hidden}
             <div class="card-cat" id="wb-cat"></div>
             <div class="card-hint-txt">点击翻转 · 记住后再作答</div>
             <div class="card-zh" id="wb-zh"></div>
+            <div class="front-recall" id="wb-front-example" style="display:none"></div>
           </div>
           <div class="card-face card-back" aria-hidden="true">
             <div class="card-back-top">
@@ -942,6 +952,7 @@ body:has(#learning-collection-select[open]){overflow:hidden}
             <div class="card-back-grammar">
               <div class="card-back-grammar-label">语法信息</div>
               <div class="ph-hint" id="wb-phint"></div>
+              <div class="card-example"><div class="card-example-text" id="wb-example"></div></div>
             </div>
             <div class="spk-row">
               <button class="spk" onclick="event.stopPropagation();speakWb(1)">▶ 正常</button>
