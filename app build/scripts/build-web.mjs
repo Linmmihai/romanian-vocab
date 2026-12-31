@@ -43,6 +43,7 @@ for (const icon of ['apple-touch-icon.png', 'icon-192.png', 'icon-512.png']) {
     : path.join(webRoot, 'manifest', icon);
   if (existsSync(iconPath)) await copyFile(iconPath, path.join(out, 'manifest', icon));
 }
+await copyFile(path.join(webRoot, 'manifest', 'brasov.webp'), path.join(out, 'manifest', 'brasov.webp'));
 
 await copyFile(path.join(dataRoot, 'data', 'vocab.json'), path.join(out, 'data', 'vocab.json'));
 await copyFile(path.join(dataRoot, 'data', 'situations.json'), path.join(out, 'data', 'situations.json'));
@@ -92,6 +93,7 @@ const requiredFiles = [
   'pwa.js',
   'sw.js',
   'manifest.webmanifest',
+  'manifest/brasov.webp',
   'data/vocab.json',
   'data/situations.json',
   'data/examples.json',

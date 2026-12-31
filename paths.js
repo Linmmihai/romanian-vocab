@@ -98,7 +98,10 @@ function displayPath() {
   for (const option of pref.options) option.disabled = ['rewrite','register'].includes(option.value) && !c1;
   const practice = document.getElementById('start-practice');
   practice.hidden = false;
-  practice.textContent = (pathPractice==='smart' && graded ? '智能练习' : PATH_MODES[mode]) + ' →';
+  const labelForPractice = pathPractice === 'smart' && graded ? '智能练习' : PATH_MODES[mode];
+  practice.textContent = isQuizInProgress()
+    ? `继续测验 · 第 ${qIdx + 1}/${qList.length} 题`
+    : labelForPractice + ' →';
 }
 
 // Interleave contexts while preserving a stable order across reloads.
@@ -283,13 +286,16 @@ function renderPathExercise(task) {
   const gap = type==='gap';
   const tokens=answer.trim().split(/\s+/);
   const hint = (tokens.length===1 ? answer[0] : tokens.slice(0,tokens.length>=6?2:1).join(' '))+'…';
-  area.innerHTML=renderQuizHeader()+
-    '<div class="quiz-session-tools"><span>'+escapeHtml(scene+' · '+label)+'</span><button class="quiz-exit-btn" onclick="endQuizEarly()">结束本轮</button></div>'+
+  area.innerHTML=renderQuizHeader(scene+' · '+label)+
     '<div class="quiz-q">'+escapeHtml(question)+'</div>'+
     (type==='rewrite'?'<div class="path-answer" lang="ro">'+escapeHtml(original)+'</div>':'')+
     '<div class="quiz-sub">'+escapeHtml(gap?word.zh+' · 补全原句，注意变音符号':PATH_MODE_NOTES[type])+'</div>'+
     (choice?'<div class="opts">'+shuffleGroup([original,answer]).map(s=>renderExerciseAnswerButton(s,escapeHtml(s))).join('')+'</div>'
-      :gap?'<form id="gap-form" class="path-actions"><input id="gap-input" lang="ro" autocomplete="off" aria-label="补全原句" placeholder="输入缺少的词" required><button class="btn-primary">核对</button></form>'
+      :gap?`<form id="gap-form" class="path-actions">
+        <input id="gap-input" lang="ro" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" aria-label="补全原句" placeholder="输入缺少的词" required>
+        <button class="btn-primary" type="submit">核对</button>
+        ${romanianLetterKeys()}
+      </form>`
       :'<div id="path-cue" lang="ro"></div><div class="path-actions" id="path-first"><button class="btn-secondary" id="path-hint">给个提示</button><button class="btn-primary" id="path-reveal">查看参考说法</button></div>'+
         '<div hidden id="path-model" class="path-answer"><strong lang="ro">'+escapeHtml(answer)+'</strong>'+escapeHtml(word.zh)+
         (usage?'<div class="path-transfer">'+escapeHtml(usage)+'</div>':'')+
@@ -308,7 +314,7 @@ function renderPathExercise(task) {
       input.disabled=true;
       e.target.querySelector('button').disabled=true;
       fb.textContent=(ok?'正确 · ':'原句用 '+answer+' · ')+word.ro;
-      recordQuizAnswer(word,type,{exact:ok,points:Number(ok),promptMode:'cloze'});
+      recordQuizAnswer(word,type,{exact:ok,points:Number(ok),promptMode:'cloze',response:input.value});
     };
     return;
   }

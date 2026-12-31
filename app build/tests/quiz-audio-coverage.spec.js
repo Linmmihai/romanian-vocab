@@ -39,6 +39,17 @@ test('unavailable diagnostic audio leaves the remaining items and their scores i
   expect(await page.evaluate(() => qList.slice(0, 2).map(({ word }) => getProgress(word.ro)?.qt || 0))).toEqual(before);
 });
 
+test('a device without Romanian audio can continue with translation without scoring skips', async ({ page }) => {
+  await startWithoutRomanianVoice(page, 'dictation', 1);
+  await skipAfterFailure(page);
+  await expect(page.locator('.result-score')).toHaveText('未测');
+  await expect(page.locator('#retry-missed')).toHaveCount(0);
+  await page.getByRole('button', { name: '改练翻译辨认' }).click();
+  await expect(page.locator('#quiz-area .opt:enabled')).toHaveCount(4);
+  await expect(page.locator('#quiz-live-score')).toHaveText('尚未计分');
+  await expect(page.locator('#quiz-play-btn')).toHaveCount(0);
+});
+
 test('a fully skipped audio round is unscored and the next round can recover on retry', async ({ page }) => {
   await startWithoutRomanianVoice(page, 'dictation', 1);
   await skipAfterFailure(page);

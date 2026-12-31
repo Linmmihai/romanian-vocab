@@ -1,5 +1,5 @@
 const CACHE_PREFIX = 'ro-vocab-pwa-';
-const CACHE_NAME = 'ro-vocab-pwa-v64-card-focus';
+const CACHE_NAME = 'ro-vocab-pwa-v65-guided-practice';
 const APP_SHELL_PATHS = [
   './',
   './index.html',
@@ -26,6 +26,7 @@ const APP_SHELL_PATHS = [
   './data/grammar-courses.json',
   './data/grammar-content.json',
   './manifest.webmanifest',
+  './manifest/brasov.webp',
   './manifest/icon-192.png',
   './manifest/icon-512.png',
   './manifest/apple-touch-icon.png'

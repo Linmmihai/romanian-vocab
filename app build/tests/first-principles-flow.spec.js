@@ -22,6 +22,188 @@ async function mockSpeech(page) {
   });
 }
 
+test('switching courses by keyboard keeps the new answer hidden and ignores shortcuts in the picker', async ({ page }) => {
+  await enterApp(page);
+  const card = page.locator('#main-card');
+  await card.press('Enter');
+  await expect(card).toHaveAttribute('aria-expanded', 'true');
+  await page.locator('#course-switch').press('Enter');
+  await expect(page.locator('#learning-collection-select')).toBeVisible();
+  await page.keyboard.press('3');
+  await page.keyboard.press('f');
+  await expect(card).toHaveAttribute('aria-expanded', 'true');
+  await expect(page.locator('#review-new-count')).toHaveText('0/30');
+  await page.locator('dialog [data-course="path_c1_business"]').press('Enter');
+  await expect(page.locator('#course-name')).toHaveText('C1 · 商务沟通');
+  await expect(card).toHaveAttribute('aria-expanded', 'false');
+  await expect(card.locator('.card-back')).toHaveJSProperty('inert', true);
+  await expect(page.locator('#mark-known-btn')).toBeHidden();
+  await card.press('Space');
+  await expect(card.locator('.card-back')).toHaveJSProperty('inert', false);
+  await expect(page.locator('#mark-known-btn')).toBeVisible();
+});
+
+test('a bilingual example can be found from another course without exposing rehearsal answers', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 667 });
+  await enterApp(page);
+  await page.click('#quick-business');
+  await expect(page.locator('#course-name')).toHaveText('C1 · 商务沟通');
+  await page.click('.nav-tab[data-page="list"]');
+  const input = page.locator('#search-input');
+  await input.fill('imi imprumuti pixul?');
+  await page.getByRole('button', { name: '在全库查找' }).click();
+  await expect(input).toHaveValue('imi imprumuti pixul?');
+  await expect(page.locator('#list-all')).toBeChecked();
+  await expect(page.locator('.word-ro')).toHaveText('a împrumuta');
+  await expect(page.locator('.search-example mark')).toHaveText('Îmi împrumuți pixul?');
+  await expect(page.locator('#practice-list-matches')).toBeHidden();
+  await input.fill('在这儿签个字');
+  await expect(page.locator('.search-example mark')).toHaveText('在这儿签个字');
+  await page.click('#filter-caption');
+  await page.selectOption('#list-focus-filter', 'daily');
+  await page.check('#list-practice');
+  await expect(page.locator('.search-example')).toHaveCount(0);
+  await expect(page.locator('.word-use [lang="ro"]:visible')).toHaveCount(0);
+  await page.getByText('查看参考表达', { exact: true }).click();
+  await expect(page.locator('.word-use')).toContainText('Îmi împrumuți pixul?');
+  await page.click('.nav-tab[data-page="flash"]');
+  await expect(page.locator('#course-name')).toHaveText('C1 · 商务沟通');
+});
+
+test('five-question diagnostic shows its actual mix and resumes the same question from study', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 667 });
+  await enterApp(page);
+  await page.click('.nav-tab[data-page="quiz"]');
+  await page.locator('.qsize-btn[data-n="5"]').click();
+  await expect(page.locator('.quiz-mix strong')).toHaveText(['2', '2', '1']);
+  await expect(page.locator('.quiz-start-sub')).toContainText('80%');
+  await page.getByRole('button', { name: '开始词汇能力诊断 · 5 题' }).click();
+  expect(await page.evaluate(() => qList.map(item => item.type))).toEqual(
+    ['listening', 'dictation', 'translation', 'listening', 'dictation']);
+  await mockSpeech(page);
+  await page.click('#quiz-play-btn');
+  const navTop = (await page.locator('.nav-tabs').boundingBox()).y;
+  const options = await page.locator('#quiz-area .opts').boundingBox();
+  expect(options.y + options.height).toBeLessThanOrEqual(navTop);
+  await page.locator('#quiz-area .opt').first().click();
+  await expect(page.locator('#qnxt')).toBeVisible();
+  const next = await page.locator('#qnxt').boundingBox();
+  expect(next.y + next.height).toBeLessThanOrEqual(navTop);
+  await page.click('#qnxt');
+  await page.click('#quiz-play-btn');
+  await page.fill('#quiz-dictation-input', 'prima');
+  await page.click('.nav-tab[data-page="flash"]');
+  await expect(page.locator('#start-practice')).toHaveText('继续测验 · 第 2/5 题');
+  await page.click('#start-practice');
+  await expect(page.locator('#quiz-dictation-input')).toHaveValue('prima');
+  await expect(page.locator('#quiz-audio-meta')).toContainText('1/2');
+});
+
+test('retry uses the original partial-credit item after an audio skip and scores it separately', async ({ page }) => {
+  await enterApp(page);
+  await page.click('.nav-tab[data-page="quiz"]');
+  const word = await page.evaluate(() => {
+    speechSynthesis.getVoices = () => [{ lang: 'en-US' }];
+    configureQuiz({ mode: 'diagnostic', size: 3 }, { start: true });
+    const target = getQuizEligiblePool().find(w => /[ăâîșț]/.test(w.ro) && !qList.some(item => item.word.ro === w.ro));
+    qList[1].word = target;
+    return target.ro;
+  });
+  await page.click('#quiz-play-btn');
+  await page.click('#quiz-skip-audio');
+  const key = page.locator('.ro-letters').getByRole('button', { name: 'ș', exact: true });
+  await expect(key).toBeDisabled();
+  await mockSpeech(page);
+  await page.click('#quiz-play-btn');
+  const input = page.locator('#quiz-dictation-input');
+  await input.fill('asa');
+  await input.evaluate(el => el.setSelectionRange(1, 2));
+  await key.click();
+  await expect(input).toHaveValue('așa');
+  await expect(input).toBeFocused();
+  expect(await input.evaluate(el => el.selectionStart)).toBe(2);
+  const plain = word.normalize('NFD').replace(/\p{M}/gu, '');
+  await input.fill(plain);
+  await page.click('#quiz-dictation-submit');
+  await expect(key).toBeDisabled();
+  await page.click('#qnxt');
+  await page.evaluate(() => [...document.querySelectorAll('#quiz-area .opt')]
+    .find(btn => btn.dataset.optionRo === getCurrentQuizWord().ro).click());
+  await page.click('#qnxt');
+  await expect(page.locator('.result-score')).toHaveText('75%');
+  await page.click('.missed-items summary');
+  await expect(page.locator('.missed-items li')).toHaveCount(1);
+  await expect(page.locator('.miss-meta')).toHaveText('第 2 题 · 听写 · 部分得分');
+  await expect(page.locator('.miss-response')).toContainText(plain);
+  await expect(page.locator('.miss-answer')).toContainText(word);
+  await page.click('#retry-missed');
+  await expect(input).toBeDisabled();
+  await expect(page.locator('#quiz-audio-meta')).toContainText('0/2');
+  expect(await page.evaluate(() => [qList.length, getCurrentQuizWord().ro])).toEqual([1, word]);
+  await page.click('#quiz-play-btn');
+  await input.fill(word);
+  await page.click('#quiz-dictation-submit');
+  await page.click('#qnxt');
+  await expect(page.locator('.result-score')).toHaveText('100%');
+  await expect(page.locator('.result-box h2')).toHaveText('错题重练');
+  await expect(page.locator('#quiz-area')).not.toContainText('本轮实测');
+  await expect(page.locator('#retry-missed')).toHaveCount(0);
+});
+
+test('ending a filtered practice early retries only the hinted prompt and keeps the source filter', async ({ page }) => {
+  await enterApp(page);
+  await page.click('#quick-business');
+  await expect(page.locator('#course-name')).toHaveText('C1 · 商务沟通');
+  await page.click('.nav-tab[data-page="list"]');
+  await page.click('#filter-caption');
+  await page.getByLabel('按场景筛选').selectOption('主持会议');
+  await page.click('#filter-caption');
+  await page.click('#practice-list-matches');
+  const question = await page.locator('.quiz-q').textContent();
+  await page.click('#path-hint');
+  await page.click('#path-reveal');
+  await page.click('#path-ok');
+  await page.click('#qnxt');
+  await page.getByRole('button', { name: '结束本轮' }).click();
+  await expect(page.locator('.result-score')).toHaveText('50%');
+  await page.click('#retry-missed');
+  await expect(page.locator('.quiz-q')).toHaveText(question);
+  await expect(page.locator('#path-model')).toBeHidden();
+  await expect(page.locator('#path-cue')).toBeEmpty();
+  await page.click('#path-reveal');
+  await page.click('#path-ok');
+  await page.click('#qnxt');
+  await expect(page.locator('.result-score')).toHaveText('100%');
+  await page.getByRole('button', { name: '返回词汇' }).click();
+  await expect(page.locator('#filter-caption')).toContainText('主持会议');
+  await expect(page.locator('.word-row')).toHaveCount(10);
+});
+
+test('gap review treats typed text literally and clears the answer when signing out', async ({ page }) => {
+  await enterApp(page);
+  await page.click('#quick-business');
+  await expect(page.locator('#course-name')).toHaveText('C1 · 商务沟通');
+  await page.evaluate(() => configureQuiz({ mode: 'gap', size: 1 }, { navigate: true, start: true }));
+  await page.fill('#gap-input', '<strong>text</strong>');
+  const letter = page.locator('#gap-form .ro-letters button').last();
+  await letter.click();
+  await expect(page.locator('#gap-input')).toHaveValue('<strong>text</strong>ț');
+  await page.getByRole('button', { name: '核对', exact: true }).click();
+  await expect(letter).toBeDisabled();
+  await page.click('#qnxt');
+  await page.click('.missed-items summary');
+  await expect(page.locator('.miss-response')).toContainText('<strong>text</strong>ț');
+  await expect(page.locator('.miss-response strong')).toHaveCount(0);
+  await page.getByRole('button', { name: '账号', exact: true }).click();
+  await page.getByRole('button', { name: '退出', exact: true }).click();
+  await expect(page.locator('#auth-screen')).toBeVisible();
+  await expect(page.locator('#quiz-area')).toBeEmpty();
+  await page.getByRole('button', { name: '离线使用本机词库' }).click();
+  await expect(page.locator('#flash-content')).toBeVisible();
+  await page.click('.nav-tab[data-page="quiz"]');
+  await expect(page.locator('.quiz-start-panel')).toBeVisible();
+});
+
 test('navigation preserves quiz choices, feedback, score and the current question', async ({ page }) => {
   await startQuiz(page);
   const options = await page.locator('#quiz-area .opt').allTextContents();

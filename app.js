@@ -10,6 +10,7 @@ let progressMap = {};
 let W = [];           // 全部词汇（从数据库加载）
 let wordRoIndex = new Map();
 let wordByRoIndex = new Map();
+let searchIndex = new WeakMap();
 let wordIdIndex = new Map();
 let filtered = [];    // 当前分类筛选后的词汇
 let idx = 0;          // 卡片当前索引
@@ -44,6 +45,7 @@ let qPracticeScope = 'smart'; // smart | today | weak | wrong | due | new | all
 let qList = [];
 let qIdx = 0;
 let qRoundResults = [];
+let qIsRetry = false;
 let qSkippedAudio = 0;
 let qAudioError = '';
 let qDiagnosticCoverage = null;
@@ -72,7 +74,6 @@ let detailWordRo = null;
 let flashcardButtonsBound = false;
 let cardGesturesBound = false;
 let flashcardAnswerInFlight = false;
-let flashCardRenderTimer = null;
 let wrongbookCardRenderTimer = null;
 let fastProgressFlushTimer = null;
 let progressSnapshotWriteTimer = null;
@@ -127,6 +128,7 @@ const {
   filterWordsByDifficulty,
   isAssessmentEligible,
   buildDiagnosticPlan,
+  getDiagnosticCounts,
   buildDistractors,
   summarizeResults: summarizeQuizResults
 } = window.RomanianVocabQuizEngine;
@@ -239,6 +241,7 @@ function getRoAliasKeys(wordRo) {
 function rebuildWordRoIndex() {
   wordRoIndex = new Map();
   wordByRoIndex = new Map();
+  searchIndex = new WeakMap();
   wordIdIndex = new Map();
   W.forEach(word => {
     if (word?.id !== undefined && word?.id !== null) wordIdIndex.set(String(word.id), word);
@@ -1253,7 +1256,8 @@ async function setLearningContentScope(value) {
   refreshLearningContentScopeControl();
   updateVocabCountLabels();
   applyFilters();
-  renderCard();
+  renderNextFlashCardInstantFront();
+  displayPath();
   renderList();
   renderDailyGoal();
   await saveTodayQueue({ forceLocal: true, payload: buildDailyQueueSaveSnapshot() });
@@ -1286,6 +1290,7 @@ async function setLearningCollection(value) {
   document.getElementById('list-filters').open = false;
   curCat = '全部';
   flashMode = 'today';
+  idx = 0;
   flashHistory = [];
   flashOverrideRo = null;
   lastCardAnswerSnapshot = null;
@@ -1300,7 +1305,7 @@ async function setLearningCollection(value) {
   populateLearningCollectionControls();
   updateVocabCountLabels();
   applyFilters();
-  renderCard();
+  renderNextFlashCardInstantFront();
   renderList();
   renderDailyGoal();
   const queueSnapshot = buildDailyQueueSaveSnapshot();
@@ -1333,6 +1338,7 @@ async function loadWords(options = {}) {
     console.info(`Words ready: ${W.length} words in ${Date.now() - startedAt}ms`);
     exampleBankPromise.then(() => {
       if (progressLoaded && dailyQueueLoaded) renderCard();
+      if (getActivePageId() === 'page-list' && document.getElementById('search-input').value) renderList();
     });
   } catch (error) {
     console.error('Words load failed', error);
@@ -1398,6 +1404,7 @@ async function loadExampleBank() {
     }
     const payload = await response.json();
     exampleBank = payload?.examples && typeof payload.examples === 'object' ? payload.examples : {};
+    searchIndex = new WeakMap();
   } catch {
     exampleBank = {};
   } finally {
@@ -4383,13 +4390,24 @@ function openPronunciationGuide() {
   });
 }
 
+function selectPageTab(p) {
+  document.querySelectorAll('.nav-tab[data-page]').forEach(tab => {
+    const selected = tab.dataset.page === p;
+    tab.classList.toggle('active', selected);
+    tab.setAttribute('aria-selected', String(selected));
+  });
+  document.querySelectorAll('#app-screen .page').forEach(page => {
+    page.classList.toggle('active', page.id === 'page-' + p);
+  });
+}
+
 function switchPage(p) {
   if (p !== 'guide' && document.getElementById('page-guide')?.classList.contains('active')) {
     document.getElementById('guide-alphabet-audio')?.pause();
     window.speechSynthesis?.cancel();
   }
   if (p !== 'flash') window.RomanianVocabStudySessionUI?.onCardRendered(null);
-  if (p !== 'quiz' && isQuizInProgress()) {
+  if (p !== 'quiz' && getActivePageId() === 'page-quiz' && isQuizInProgress()) {
     stopQuizAudio();
     updateQuizAudioUi();
     showToast('本轮测验已暂停，返回测验可继续');
@@ -4398,18 +4416,9 @@ function switchPage(p) {
     clearTimeout(wbAutoAdvanceTimer);
     wbAutoAdvanceTimer = null;
   }
-  const pages = ['flash', 'grammar', 'list', 'wrongbook', 'quiz', 'stats', 'guide', 'admin'];
-  const activeNavPage = p;
-  pages.forEach((s) => {
-    document.querySelectorAll(`.nav-tab[data-page="${s}"]`).forEach(tab => {
-      tab.classList.toggle('active', s === activeNavPage);
-      tab.setAttribute('aria-selected', s === activeNavPage ? 'true' : 'false');
-    });
-    const page = document.getElementById('page-' + s);
-    if (page) page.classList.toggle('active', s === p);
-  });
+  selectPageTab(p);
   closeAccountMenu?.();
-  if (p === 'flash') { applyFilters(); renderCard(); renderDailyGoal(); renderCalendar(); }
+  if (p === 'flash') { displayPath(); applyFilters(); renderCard(); renderDailyGoal(); renderCalendar(); }
   if (p === 'quiz' && !qList.length) showQuizSetup();
   if (p === 'quiz') refreshSpellingReviewAction();
   if (p === 'stats') renderStatsPage();
@@ -4493,14 +4502,6 @@ function isNativeActivationKeyOnControl(event) {
   return ['button', 'a', 'summary'].includes(tag) && [' ', 'Enter'].includes(getShortcutKey(event));
 }
 
-function isAmbiguousStudyActivation(event, key) {
-  if (![' ', 'Enter'].includes(key)) return false;
-  const page = getActivePageId();
-  if (page !== 'page-flash' && page !== 'page-wrongbook') return false;
-  const tag = String(event.target?.tagName || '').toLowerCase();
-  return ['button', 'a', 'summary'].includes(tag);
-}
-
 function isModalOpen() {
   return Array.from(document.querySelectorAll('.modal-overlay')).some(modal => modal.style.display !== 'none');
 }
@@ -4541,9 +4542,9 @@ function activateVisibleButton(selector) {
 }
 
 function setQuizSizeByShortcut(key) {
-  const map = { '1': 20, '2': 50, '3': 100, '4': 0 };
-  if (!(key in map)) return false;
-  setQSize(map[key]);
+  const button = document.querySelector(`.qsize-btn[aria-keyshortcuts="${key}"]`);
+  if (!button) return false;
+  configureQuiz({ size: Number(button.dataset.n) });
   return true;
 }
 
@@ -4609,18 +4610,16 @@ function handleQuizShortcut(key) {
     if (isCurrentQuizAudioItem() && key.toLowerCase() === 'p') { speakQuizWord(1); return true; }
     return false;
   }
-  if (/^[1-4]$/.test(key)) return setQuizSizeByShortcut(key);
+  if (!document.querySelector('#quiz-area .quiz-start-panel')) return false;
+  if (/^[1-5]$/.test(key)) return setQuizSizeByShortcut(key);
   if (key === 'Enter') return activateVisibleButton('#quiz-area .btn-primary');
   return false;
 }
 
 document.addEventListener('keydown', (event) => {
-  if (event.defaultPrevented || isTextEntryTarget(event.target)) return;
+  if (event.defaultPrevented || event.isComposing || event.repeat || isTextEntryTarget(event.target)) return;
+  if (document.querySelector('dialog[open]')) return;
   const key = getShortcutKey(event);
-  if (isAmbiguousStudyActivation(event, key)) {
-    event.preventDefault();
-    return;
-  }
   if (isNativeActivationKeyOnControl(event)) return;
   if (event.key === 'Escape') {
     const accountMenu = document.getElementById('account-menu-wrap');
@@ -5019,10 +5018,6 @@ function getCurrentFlashWord() {
 
 function renderCard() {
   const perf = startDailyQueuePerf('renderCard');
-  if (flashCardRenderTimer) {
-    clearTimeout(flashCardRenderTimer);
-    flashCardRenderTimer = null;
-  }
   const overrideWord = flashOverrideRo ? getWordByRo(flashOverrideRo) : null;
   if (flashOverrideRo && !overrideWord) flashOverrideRo = null;
 
@@ -5083,6 +5078,7 @@ function renderCard() {
     }
     const card = document.getElementById('main-card');
     card?.setAttribute('aria-disabled', 'true');
+    card?.removeAttribute('data-word');
     if (card) card.tabIndex = -1;
     flipped = false;
     card?.classList.remove('flipped');
@@ -5116,11 +5112,17 @@ function renderCard() {
     return;
   }
   const card = document.getElementById('main-card');
+  // A queue refresh can change the prompt while another tab is open.
+  // Only an explicit history view may open a different word answer-first.
+  if (!flashOverrideRo && card.dataset.word !== w.ro) flipped = false;
+  card.dataset.word = w.ro;
+  card.classList.toggle('flipped', flipped);
   card?.setAttribute('aria-disabled', 'false');
   if (card) card.tabIndex = 0;
   renderCardFront(w);
   renderCardBack(w);
   updateCardHistoryControls();
+  setCardFlipAccessibility('main-card', flipped);
   renderReviewPanel();
   finishDailyQueuePerf(perf, {
     path: 'card',
@@ -5154,7 +5156,7 @@ function getCardRenderWord() {
 function renderCardFront(w) {
   window.RomanianVocabStudySessionUI?.onCardRendered(flashOverrideRo ? null : w);
   const frontHint = document.getElementById('fc-front-hint');
-  if (frontHint) frontHint.textContent = '先在心里说出罗语，再点卡片看答案';
+  if (frontHint) frontHint.textContent = '试着用罗语说出这个词或短语';
   document.getElementById('fc-cat').textContent = getTopicLabel(w.topic || w.cat);
   setText('fc-pos', getCardPromptCue(w));
   document.getElementById('fc-zh').textContent = w.zh;
@@ -5171,7 +5173,7 @@ function renderCardFront(w) {
   if (w.grammar_data?.path) {
     setText('fc-cat',w.grammar_data.scene);
     setText('fc-pos',w.grammar_data.path === 'a1' ? 'A1' : 'C1');
-    setText('fc-front-hint','先说出完整句子，再点卡片对照');
+    setText('fc-front-hint','试着用罗语说出完整句子');
   }
   renderFrontExampleRecall('fc-front-example', w, w.grammar_data?.path ? null : getSyncExampleSentence(w));
 }
@@ -5183,6 +5185,7 @@ function renderCardBack(w) {
   const stress = getStressDisplay(w);
   if (w.grammar_data?.path) {
     setText('fc-cat2',w.grammar_data.scene + taskType);
+    renderExampleBlock('fc-example', null);
     document.getElementById('fc-ipa').innerHTML = highlightUsage(w.ro, w.grammar_data.focus);
     setText('fc-phint',[w.zh, w.grammar_data.usage_note, pathModel(w)?.[1]].filter(Boolean).join('\n'));
     document.getElementById('fc-phint').classList.remove('unverified-text');
@@ -5249,41 +5252,12 @@ function flipCard() {
   }
 }
 
-function renderFlashCardAfterFrontReset() {
-  const card = document.getElementById('main-card');
-  if (!card || !card.classList.contains('flipped')) {
-    renderCard();
-    setFlashcardAnswerButtonsDisabled(false);
-    return;
-  }
-  const nextWord = getCardRenderWord();
-  if (nextWord) renderCardFront(nextWord);
-  flipped = false;
-  card.classList.remove('flipped');
-  setCardFlipAccessibility('main-card', false);
-  if (flashCardRenderTimer) clearTimeout(flashCardRenderTimer);
-  flashCardRenderTimer = setTimeout(() => {
-    flashCardRenderTimer = null;
-    if (nextWord) {
-      renderCardBack(nextWord);
-      renderReviewPanel();
-    } else {
-      renderCard();
-    }
-    setFlashcardAnswerButtonsDisabled(false);
-  }, CARD_FLIP_TRANSITION_MS);
-}
-
 function renderNextFlashCardInstantFront() {
   const card = document.getElementById('main-card');
   if (!card) {
     renderCard();
     setFlashcardAnswerButtonsDisabled(false);
     return;
-  }
-  if (flashCardRenderTimer) {
-    clearTimeout(flashCardRenderTimer);
-    flashCardRenderTimer = null;
   }
   card.style.transition = 'none';
   flipped = false;
@@ -5310,7 +5284,7 @@ function canContinueIncrementalTodayPool(words = filtered) {
 function nextCard() {
   if (flashOverrideRo) {
     flashOverrideRo = null;
-    renderFlashCardAfterFrontReset();
+    renderNextFlashCardInstantFront();
     return;
   }
   const current = getCurrentFlashWord();
@@ -5743,7 +5717,7 @@ async function undoLastCardAnswer() {
 function prevCard() {
   if (flashOverrideRo) {
     flashOverrideRo = null;
-    renderFlashCardAfterFrontReset();
+    renderNextFlashCardInstantFront();
     return;
   }
   const previousRo = flashHistory[flashHistory.length - 1];
@@ -5832,8 +5806,13 @@ function setCardFlipAccessibility(cardId, isFlipped) {
   if (!card) return;
   card.setAttribute('aria-expanded', isFlipped ? 'true' : 'false');
   card.setAttribute('aria-label', isFlipped ? '翻回题目' : '翻转查看答案');
+  const prefix = cardId === 'main-card' ? 'fc' : 'wb';
+  card.setAttribute('aria-describedby', isFlipped
+    ? `${prefix}-ipa ${prefix}-phint ${prefix}-example`
+    : `${prefix}-zh ${prefix}-front-example`);
   const faces = card.querySelectorAll('.card-face');
   if (faces[0]) faces[0].inert = isFlipped;
+  if (faces[1]) faces[1].inert = !isFlipped;
   faces[0]?.setAttribute('aria-hidden', isFlipped ? 'true' : 'false');
   faces[1]?.setAttribute('aria-hidden', isFlipped ? 'false' : 'true');
   if (cardId === 'main-card') {
@@ -6248,6 +6227,8 @@ function setCurrentAudioQuestionEnabled(enabled) {
   const input = document.getElementById('quiz-dictation-input');
   const submit = document.getElementById('quiz-dictation-submit');
   if (input) input.disabled = !enabled;
+  const letters = document.querySelector('.quiz-dictation-form .ro-letters');
+  if (letters) letters.disabled = !enabled;
   if (submit) submit.disabled = !enabled;
   if (enabled && input) input.focus();
 }
@@ -6423,10 +6404,13 @@ function isQuizInProgress() {
 function resetQuizSession() {
   quizOrigin = null;
   stopQuizAudio();
+  document.getElementById('quiz-area').replaceChildren();
   qStarted = false;
   qList = [];
   qIdx = 0;
   qRoundResults = [];
+  qIsRetry = false;
+  qDiagnosticCoverage = null;
   qSkippedAudio = 0;
   qCurrentAudioPlays = 0;
   qCurrentAudioSource = '';
@@ -6497,7 +6481,10 @@ function setQMode(direction) { configureQuiz({ direction }); }
 function setExerciseMode(mode) { configureQuiz({ mode }); }
 function setQuizDifficulty(difficulty) { configureQuiz({ difficulty }); }
 function setPracticeScope(scope) { configureQuiz({ scope }); }
-function setQSize(size) { configureQuiz({ size }); }
+function setQSize(size) {
+  configureQuiz({ size });
+  document.querySelector(`.qsize-btn[data-n="${size}"]`)?.focus({ preventScroll: true });
+}
 
 function startDefaultSmartQuiz() {
   if (learningCollectionId.startsWith('path_')) {openPathPractice();return;}
@@ -6812,36 +6799,45 @@ function showQuizSetup() {
     ? getQuizEligiblePool()
     : buildExercisePool();
   const modeName = getQuizModeName();
+  const count = qSize ? Math.min(qSize, pool.length) : pool.length;
+  const diagnostic = qExerciseMode === 'diagnostic';
+  const mix = diagnostic ? getDiagnosticCounts(count, qDifficulty) : null;
   const isDefaultSmart = qPracticeScope === 'smart' && qExerciseMode === 'translation' && qMode === 'zh';
   const primaryTitle = qExerciseMode === 'diagnostic'
     ? '开始词汇能力诊断'
     : (isDefaultSmart ? '开始智能练习' : `开始${modeName}`);
-  const primarySub = PATH_MODE_NOTES[qExerciseMode] || (qExerciseMode === 'diagnostic'
-    ? '70% 为听力题：听音辨义检查词义识别，听写检查声音到拼写的解码；同一词本轮只出现一次。'
+  const primarySub = PATH_MODE_NOTES[qExerciseMode] || (diagnostic
+    ? (count ? `本轮 ${Math.round(100 * (mix.listening + mix.dictation) / count)}% 为听力题，同一词只出现一次。` : '')
     : isDefaultSmart
     ? '系统会优先抽到期、近期答错和学习中的词，适合每天完成任务后检查记忆。'
     : `${getPracticeScopeLabel()} · ${modeName}${qExerciseMode === 'translation' ? ` · ${qMode === 'zh' ? '中文到罗语' : '罗语到中文'}` : ''}`);
-  const audioCoverage = getQuizAudioCoverage(pool);
-  const audioNote = ['diagnostic', 'listening', 'dictation'].includes(qExerciseMode)
-    ? (audioCoverage.recordings > 0
-      ? `真人录音覆盖 ${audioCoverage.recordings}/${audioCoverage.total} 词；其余题使用设备罗语合成音。每道听力题最多播放 2 次。`
-      : `当前题库没有已核对真人录音，本轮使用设备罗语合成音，每题最多播放 2 次；结果只能解释为词级听辨。`)
-    : '';
+  const hasAudio = diagnostic || ['listening', 'dictation'].includes(qExerciseMode);
+  const audioCoverage = hasAudio && count ? getQuizAudioCoverage(pool) : null;
+  const audioNote = audioCoverage?.recordings
+    ? `真人录音覆盖 ${audioCoverage.recordings}/${audioCoverage.total} 词，其余使用设备罗语合成音。`
+    : '当前题库没有已核对真人录音，使用设备罗语合成音。';
+  // Preserve the original 1–4 shortcuts, with 5 for a quick round.
+  const sizes = [[5, 5], [20, 1], [50, 2], [100, 3], [0, 4]].map(([size, key]) =>
+    `<button type="button" class="qsize-btn" data-n="${size}" aria-keyshortcuts="${key}"
+      aria-label="${size || '全部 ' + pool.length} 题" onclick="setQSize(${size})">${size || '全部'}</button>`
+  ).join('');
+  const preview = mix ? Object.entries(mix).map(([type, amount]) =>
+    `<div><strong>${amount}</strong>${getQuizModeName(type)}</div>`
+  ).join('') : '';
   document.getElementById('quiz-area').innerHTML = `
     <div class="quiz-section quiz-start-panel">
       <div class="quiz-start-meta">${escapeHtml(getLearningCollectionLabel(learningCollectionId))}${qPracticeScope !== 'smart' ? ' · '+getPracticeScopeLabel() : ''}${qDifficulty !== 'standard' ? ' · '+getQuizDifficultyLabel() : ''}</div>
-      <div class="quiz-start-title">${escapeHtml(modeName)}</div>
+      <h2 class="quiz-start-title">${escapeHtml(modeName)}</h2>
       <div class="quiz-start-sub">${escapeHtml(primarySub)}</div>
-      ${audioNote ? `<div class="quiz-validity-note">${escapeHtml(audioNote)}<br>词库难度是当前题库内的相对分层，不是 CEFR 定级；综合诊断只使用“已核对/已修订”词条。</div>` : ''}
-      <div style="font-size:13px;font-weight:750;margin-bottom:.8rem;color:var(--text2)">本轮题目数</div>
-      <div class="quiz-size-row">
-        <button class="qsize-btn${qSize===20?' active':''}" aria-pressed="${qSize===20}" data-n="20" onclick="setQSize(20)">20题</button>
-        <button class="qsize-btn${qSize===50?' active':''}" aria-pressed="${qSize===50}" data-n="50" onclick="setQSize(50)">50题</button>
-        <button class="qsize-btn${qSize===100?' active':''}" aria-pressed="${qSize===100}" data-n="100" onclick="setQSize(100)">100题</button>
-        <button class="qsize-btn${qSize===0?' active':''}" aria-pressed="${qSize===0}" data-n="0" onclick="setQSize(0)">全部(${pool.length}题)</button>
-      </div>
-      ${qSize === 0 ? `<div class="quiz-all-warning">全部题量较大，建议先完成 20–100 题的短测验。</div>` : ''}
-      ${pool.length ? `<button class="btn-primary" style="max-width:220px;margin:0 auto" onclick="startQuiz()">${escapeHtml(primaryTitle)}</button>` : `<div class="empty-state">${qPracticeScope === 'spelling' ? '当前课程和难度下没有待复习的拼写。' : '当前范围没有可用题目。可在“专项练习与范围”中调整题型、范围或难度。'}</div>`}
+      ${count ? `
+        ${preview ? `<div class="quiz-mix" aria-live="polite">${preview}</div>` : ''}
+        <div class="size-caption"><strong>本轮题数</strong><span>可选 ${pool.length} 题</span></div>
+        <div class="quiz-size-row" role="group" aria-label="本轮题数">${sizes}</div>
+        ${qSize === 0 && count > 100 ? '<div class="quiz-all-warning">题量较大，可随时结束本轮并查看已答题目。</div>' : ''}
+        ${audioCoverage ? `<p class="quiz-audio-info">${escapeHtml(audioNote)}每道听力题最多播放 2 次。</p>` : ''}
+        <button class="btn-primary" onclick="startQuiz()">${escapeHtml(primaryTitle)} · ${count} 题</button>
+        ${diagnostic ? '<p class="quiz-limit">综合诊断只使用“已核对/已修订”词条，结果仅供练习参考，不是 CEFR 定级。</p>' : ''}
+      ` : `<div class="empty-state">${qPracticeScope === 'spelling' ? '当前课程和难度下没有待复习的拼写。' : '当前范围没有可用题目。可在“专项练习与范围”中调整题型、范围或难度。'}</div>`}
     </div>`;
   syncQuizControls();
 }
@@ -6870,6 +6866,12 @@ function startQuiz(context = null) {
       : PATH_MODES[qExerciseMode] ? prioritizeExercises(activePool) : shuffleGroup(activePool);
     qList = qSize > 0 ? pool.slice(0, qSize) : pool;
   }
+  beginQuizRound(false);
+}
+
+function beginQuizRound(isRetry) {
+  document.querySelector('.quiz-advanced').open = false;
+  qIsRetry = isRetry;
   qIdx = 0;
   qRoundResults = [];
   qSkippedAudio = 0;
@@ -6885,16 +6887,6 @@ function renderExerciseAnswerButton(option, label) {
   return `<button class="opt" data-quiz-action="exercise" data-option="${escapeHtml(option)}">${label}</button>`;
 }
 
-function renderQuizSessionTools() {
-  const shortcut = getCurrentQuizItemType() === 'dictation'
-    ? '快捷键：P 播放 · Enter 提交/下一题'
-    : (isCurrentQuizAudioItem() ? '快捷键：P 播放 · 1–4 选择 · Enter 下一题' : '快捷键：1–4 选择 · Enter 下一题');
-  return `<div class="quiz-session-tools">
-    <span>${shortcut}</span>
-    <button class="quiz-exit-btn" type="button" onclick="endQuizEarly()">结束本轮</button>
-  </div>`;
-}
-
 function endQuizEarly() {
   if (!isQuizInProgress()) {
     showQuizSetup();
@@ -6903,17 +6895,21 @@ function endQuizEarly() {
   showResult({ endedEarly: true });
 }
 
-function renderQuizHeader() {
+function renderQuizHeader(context = '') {
   const progressPct = Math.round(qIdx / qList.length * 100);
   const summary = summarizeQuizResults(qRoundResults);
+  const label = qIsRetry ? '错题重练' : quizOrigin?.label || getQuizModeName();
+  const shortcut = getCurrentQuizItemType() === 'dictation'
+    ? '快捷键：P 播放 · Enter 提交/下一题'
+    : (isCurrentQuizAudioItem() ? '快捷键：P 播放 · 1–4 选择 · Enter 下一题' : '快捷键：1–4 选择 · Enter 下一题');
   return `
-    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;font-size:13px;color:var(--text2)">
-      <span>第 ${qIdx + 1} / ${qList.length} 题 · ${escapeHtml(quizOrigin?.label || getQuizDifficultyLabel())}</span>
-      <span>${summary.total ? `本轮 ${summary.percent}%` : '尚未计分'}</span>
+    <div class="quiz-session-tools">
+      <span>第 ${qIdx + 1} / ${qList.length} 题 · ${escapeHtml(label)}</span>
+      <span id="quiz-live-score">${summary.total ? `本轮 ${summary.percent}%` : '尚未计分'}</span>
+      <button class="quiz-exit-btn" type="button" onclick="endQuizEarly()">结束本轮</button>
     </div>
-    <div style="background:var(--bg3);border-radius:99px;height:6px;margin-bottom:1rem;overflow:hidden">
-      <div style="height:100%;width:${progressPct}%;background:var(--blue);border-radius:99px;transition:width .3s"></div>
-    </div>`;
+    <div class="quiz-progress"><div style="width:${progressPct}%"></div></div>
+    ${context ? `<div class="quiz-context">${escapeHtml(context)}</div>` : `<div class="quiz-shortcut">${shortcut}</div>`}`;
 }
 
 function getQuizAnswerOptions(answer, direction) {
@@ -6932,10 +6928,11 @@ function getQuizAnswerOptions(answer, direction) {
 }
 
 function renderInsufficientQuizPool() {
+  qStarted = false;
   document.getElementById('quiz-area').innerHTML = `
     <div class="result-box">
       <div class="result-label">当前条件下找不到至少 2 个无歧义选项，请扩大练习范围。</div>
-      <button class="restart-btn" onclick="showQuizSetup()">返回设置</button>
+      <button class="restart-btn" onclick="configureQuiz()">返回设置</button>
     </div>`;
 }
 
@@ -6944,35 +6941,50 @@ function renderListeningQuiz(word) {
   if (options.length < 2) { renderInsufficientQuizPool(); return; }
   document.getElementById('quiz-area').innerHTML = `
     ${renderQuizHeader()}
-    ${renderQuizSessionTools()}
     <div class="quiz-q">听音选择中文</div>
-    <div class="quiz-sub">必须先播放；最多听 2 次，再选择对应词义</div>
+    <div class="quiz-sub">先播放，再选择词义。最多听 2 次。</div>
     <div class="quiz-audio-row">
       <button class="btn-primary" id="quiz-play-btn" style="max-width:180px" onclick="speakQuizWord(1)">播放</button>
       <span class="quiz-audio-meta" id="quiz-audio-meta" role="status">等待播放 · 0/2 次</span>
       <button type="button" class="quiz-exit-btn" id="quiz-skip-audio" onclick="skipUnavailableQuizAudio()" hidden>跳过音频题，继续本轮</button>
     </div>
     <div class="opts">${options.map(option => renderQuizAnswerButton(option, option.zh, true)).join('')}</div>
-    <div class="quiz-fb" id="qfb"></div>
+    <div class="quiz-fb" id="qfb" role="status"></div>
     <button class="next-btn" id="qnxt" onclick="nextQ()" style="display:none">下一题 →</button>`;
+}
+
+function romanianLetterKeys(disabled = false) {
+  return `<fieldset class="ro-letters" aria-label="罗语变音字母"${disabled ? ' disabled' : ''}>
+    ${[...'ăâîșț'].map(letter =>
+      `<button type="button" lang="ro" onclick="insertRomanianLetter(this)">${letter}</button>`
+    ).join('')}
+  </fieldset>`;
+}
+
+function insertRomanianLetter(button) {
+  const input = button.form.querySelector('input');
+  if (input.disabled || qAnswerLocked) return;
+  input.setRangeText(button.textContent, input.selectionStart, input.selectionEnd, 'end');
+  input.focus({ preventScroll: true });
+  input.dispatchEvent(new Event('input', { bubbles: true }));
 }
 
 function renderDictationQuiz(word) {
   document.getElementById('quiz-area').innerHTML = `
     ${renderQuizHeader()}
-    ${renderQuizSessionTools()}
     <div class="quiz-q">听写罗马尼亚语</div>
-    <div class="quiz-sub">必须先播放；请写出完整词或短语，变音符号也计入拼写</div>
+    <div class="quiz-sub">先播放，再写出完整词或短语。变音符号计入拼写。</div>
     <div class="quiz-audio-row">
       <button class="btn-primary" id="quiz-play-btn" style="max-width:180px" onclick="speakQuizWord(1)">播放</button>
       <span class="quiz-audio-meta" id="quiz-audio-meta" role="status">等待播放 · 0/2 次</span>
       <button type="button" class="quiz-exit-btn" id="quiz-skip-audio" onclick="skipUnavailableQuizAudio()" hidden>跳过音频题，继续本轮</button>
     </div>
     <form class="quiz-dictation-form" onsubmit="answerDictation(event)">
-      <input class="quiz-dictation-input" id="quiz-dictation-input" aria-label="输入听到的罗马尼亚语" autocomplete="off" autocapitalize="none" spellcheck="false" disabled>
+      <input class="quiz-dictation-input" id="quiz-dictation-input" lang="ro" aria-label="输入听到的罗马尼亚语" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" disabled>
+      ${romanianLetterKeys(true)}
       <button class="next-btn" id="quiz-dictation-submit" type="submit" disabled>提交答案</button>
     </form>
-    <div class="quiz-fb" id="qfb"></div>
+    <div class="quiz-fb" id="qfb" role="status"></div>
     <button class="next-btn" id="qnxt" onclick="nextQ()" style="display:none">下一题 →</button>`;
 }
 
@@ -6982,16 +6994,16 @@ function renderTranslationQuiz(word, direction = qMode === 'zh' ? 'zh-to-ro' : '
   const toRomanian = direction === 'zh-to-ro';
   document.getElementById('quiz-area').innerHTML = `
     ${renderQuizHeader()}
-    ${renderQuizSessionTools()}
     <div class="quiz-q">${escapeHtml(toRomanian ? word.zh : word.ro)}</div>
     <div class="quiz-sub">${toRomanian ? '选择对应的罗马尼亚语' : '选择对应的中文'}</div>
     <div class="opts">${options.map(option => renderQuizAnswerButton(option, toRomanian ? option.ro : option.zh)).join('')}</div>
-    <div class="quiz-fb" id="qfb"></div>
+    <div class="quiz-fb" id="qfb" role="status"></div>
     <button class="next-btn" id="qnxt" onclick="nextQ()" style="display:none">下一题 →</button>`;
 }
 
 function renderQuiz() {
   stopQuizAudio();
+  if (getActivePageId() === 'page-quiz') window.scrollTo(0, 0);
   if (qIdx >= qList.length) { showResult(); return; }
   qCurrentAudioPlays = 0;
   qCurrentAudioSource = '';
@@ -7012,26 +7024,28 @@ function renderQuiz() {
   const options = shuffleGroup(exercise.options);
   document.getElementById('quiz-area').innerHTML = `
     ${renderQuizHeader()}
-    ${renderQuizSessionTools()}
     <div class="quiz-q">${escapeHtml(exercise.question)}</div>
     <div class="quiz-sub">${escapeHtml(exercise.sub)}</div>
     <div class="opts">${options.map(option => {
       const label = exercise.type === 'stress' ? stressToHtml(option) : escapeHtml(option);
       return renderExerciseAnswerButton(option, label);
     }).join('')}</div>
-    <div class="quiz-fb" id="qfb"></div>
+    <div class="quiz-fb" id="qfb" role="status"></div>
     <button class="next-btn" id="qnxt" onclick="nextQ()" style="display:none">下一题 →</button>`;
 }
 
 async function recordQuizAnswer(word, type, result, optionsCount = 0) {
   qAnswerLocked = true;
-  document.querySelectorAll('#quiz-area .opt, #quiz-dictation-input, #quiz-dictation-submit').forEach(control => { control.disabled = true; });
+  document.querySelectorAll('#quiz-area .opt, #quiz-area .ro-letters, #quiz-dictation-input, #quiz-dictation-submit').forEach(control => { control.disabled = true; });
   const round = qRoundResults;
   const nextButton = document.getElementById('qnxt');
   const questionIndex = qIdx;
   const audioItem = ['listening', 'dictation'].includes(type);
   if (audioItem) updateQuizAudioUi();
   round.push({
+    // Audio skips don't create a result. Keep the original item index for review.
+    questionIndex,
+    response: result.exact ? '' : result.response || '',
     type,
     exact: result.exact,
     points: result.points,
@@ -7059,7 +7073,12 @@ async function recordQuizAnswer(word, type, result, optionsCount = 0) {
     ...(type === 'dictation' ? { spellingExact: result.exact } : {})
   });
   upStats();
-  if (qRoundResults === round && qIdx === questionIndex && nextButton?.isConnected) nextButton.style.display = 'block';
+  if (qRoundResults !== round || qIdx !== questionIndex || !nextButton?.isConnected) return;
+  setText('quiz-live-score', `本轮 ${summarizeQuizResults(round).percent}%`);
+  document.querySelector('#quiz-area .quiz-progress div').style.width = `${100 * (qIdx + 1) / qList.length}%`;
+  if (qIdx === qList.length - 1) nextButton.textContent = '查看结果 →';
+  nextButton.style.display = 'block';
+  if (getActivePageId() === 'page-quiz') nextButton.scrollIntoView({ block: 'nearest' });
 }
 
 async function answerQuizChoice(btn, ok) {
@@ -7078,7 +7097,8 @@ async function answerQuizChoice(btn, ok) {
   const feedback = document.getElementById('qfb');
   feedback.style.color = ok ? 'var(--green-text)' : 'var(--red-text)';
   feedback.innerHTML = buildFeedbackHtml(word, ok, { type, answer: exercise.answer });
-  await recordQuizAnswer(word, type, { exact: ok, points: ok ? 1 : 0 }, choices.length);
+  const response = btn.dataset.option ?? btn.textContent;
+  await recordQuizAnswer(word, type, { exact: ok, points: ok ? 1 : 0, response }, choices.length);
 }
 
 async function answerDictation(event) {
@@ -7087,7 +7107,7 @@ async function answerDictation(event) {
   const input = document.getElementById('quiz-dictation-input');
   const typed = input?.value || '';
   const word = getCurrentQuizWord();
-  const result = classifyDictation(typed, word?.ro || '');
+  const result = { ...classifyDictation(typed, word?.ro || ''), response: typed };
   if (result.kind === 'blank') {
     showToast('请先输入你听到的内容');
     return;
@@ -7112,36 +7132,53 @@ function nextQ() {
   renderQuiz();
 }
 
+function retryMissedQuestions() {
+  if (qStarted) return;
+  const items = qRoundResults.filter(result => !result.exact).map(result => qList[result.questionIndex]);
+  if (!items.length) return;
+  // Retain the exact prompts, exercise types, translation direction and return page.
+  qList = items;
+  qDiagnosticCoverage = null;
+  beginQuizRound(true);
+}
+
+function renderMissedAnswer(result) {
+  const { type, questionIndex, response, points } = result;
+  const item = qList[questionIndex];
+  const word = getQuizWordFromEntry(item);
+  const toRomanian = type === 'dictation' ||
+    (type === 'translation' && qExerciseMode !== 'diagnostic' && qMode === 'zh');
+  const question = item.question || (toRomanian ? word.zh : word.ro);
+  const answer = item.answer || (toRomanian ? word.ro : word.zh);
+  const display = value => type === 'stress' ? stressToHtml(value) : escapeHtml(value);
+  const status = points ? '部分得分' : '待加强';
+  return `<li>
+    <div class="miss-meta">第 ${questionIndex + 1} 题 · ${getQuizModeName(type)} · ${status}</div>
+    <strong>${escapeHtml(question)}</strong>
+    ${item.original ? `<p lang="ro">${escapeHtml(item.original)}</p>` : ''}
+    ${response ? `<p class="miss-response">你的答案　${display(response)}</p>` : ''}
+    <p class="miss-answer">参考答案　${display(answer)}</p>
+  </li>`;
+}
+
 function showResult(options = {}) {
   stopQuizAudio();
+  if (getActivePageId() === 'page-quiz') window.scrollTo(0, 0);
   const endedEarly = !!options.endedEarly;
   qStarted = false;
   const summary = summarizeQuizResults(qRoundResults);
   const pct = summary.percent;
-  const dueCount = getRemainingDueReviewWords(W).length;
-  const notFullCredit = Math.max(0, summary.total - summary.exact);
-  const nextTitle = !summary.total ? '本轮没有可评分的作答' : endedEarly
-    ? `本轮已完成 ${summary.total}/${qList.length} 题`
-    : notFullCredit > 0
-    ? `本轮有 ${notFullCredit} 题未满分`
-    : (dueCount > 0 ? `还有 ${dueCount} 个到期词` : '本轮状态稳定');
-  const nextText = !summary.total
-    ? (qSkippedAudio ? '可以切换到翻译辨认继续练习，或在语音可用后重测。' : '完成一道题后即可查看本轮得分。')
-    : qExerciseMode === 'diagnostic' && notFullCredit > 0
-    ? '先看分维度结果：听音辨义低，优先练声音到词义；听写低，优先练声音到词形与变音符号。'
-    : notFullCredit > 0
-    ? '建议马上再做一轮智能练习，系统会优先安排近期答错的词。'
-    : (dueCount > 0
-      ? '先完成到期复习，再继续新词或专项练习。'
-      : '可以再做一轮智能练习，或回到今日任务继续扩大词量。');
-  const primaryAction = qExerciseMode === 'diagnostic'
-    ? `<button class="restart-btn" style="border-color:var(--blue);color:var(--blue-text)" onclick="startQuiz()">按相同设置再测</button>`
-    : notFullCredit > 0
-    ? `<button class="restart-btn" style="border-color:var(--blue);color:var(--blue-text)" onclick="startDefaultSmartQuiz()">继续智能练习</button>`
-    : (dueCount > 0
-      ? `<button class="restart-btn" style="border-color:var(--blue);color:var(--blue-text)" onclick="setPracticeScope('due');switchPage('quiz')">复习到期词</button>`
-      : `<button class="restart-btn" style="border-color:var(--blue);color:var(--blue-text)" onclick="startDefaultSmartQuiz()">再做智能练习</button>`);
-  const dimensionHtml = summary.dimensions.map(dimension => `
+  const dueCount = getRemainingTodayReviewWords().length;
+  const misses = qRoundResults.filter(result => !result.exact);
+  const notFullCredit = misses.length;
+  const withoutAudio = qSkippedAudio && !summary.total;
+  const followUp = withoutAudio
+    ? `<button class="restart-btn" onclick="configureQuiz({mode:'translation',direction:'ro'}, {start:true})">改练翻译辨认</button>`
+    : qExerciseMode === 'diagnostic'
+    ? `<button class="restart-btn" onclick="startQuiz()">再做一轮诊断</button>`
+    : `<button class="restart-btn" onclick="startDefaultSmartQuiz()">继续智能练习</button>`;
+  const single = summary.dimensions.length === 1 ? summary.dimensions[0] : null;
+  const dimensionHtml = single ? '' : summary.dimensions.map(dimension => `
     <div class="quiz-result-metric">
       <strong>${dimension.percent}%</strong>
       <span>${escapeHtml(dimension.label)} · ${dimension.points}/${dimension.total}</span>
@@ -7150,27 +7187,39 @@ function showResult(options = {}) {
     ? (summary.recordingCount === summary.listeningCount
       ? `本轮 ${summary.listeningCount} 道听力题均使用已标注真人录音，平均播放 ${summary.averageListeningPlays.toFixed(1)} 次。`
       : `本轮 ${summary.listeningCount} 道听力题中，真人录音 ${summary.recordingCount} 道，其余使用设备合成音；只能解释为词级听辨，不能外推到真实对话、广播或多口音理解。`)
-    : '本轮没有已作答的听力题。';
+    : '';
   const coverage = qDiagnosticCoverage;
   const coverageText = qExerciseMode === 'diagnostic' && coverage
     ? `本轮实测 ${summary.total} 个词。${coverage.collection}共 ${coverage.total} 个词，已核对或已修订且可出题 ${coverage.eligible} 个，本轮筛选后可抽取 ${coverage.scoped} 个。`
     : '';
   document.getElementById('quiz-area').innerHTML = `
     <div class="result-box">
+      <h2 class="quiz-start-meta">${qIsRetry ? '错题重练' : escapeHtml(quizOrigin?.label || getQuizModeName())}</h2>
       <div class="result-score">${summary.total ? `${pct}%` : '未测'}</div>
-      <div class="result-label">${summary.total ? `本轮得分 ${summary.points}/${summary.total} · ${summary.evidenceLabel}${summary.partial ? ` · ${summary.partial} 题部分得分` : ''}` : '本轮尚未作答'}</div>
-      ${qSkippedAudio ? `<div class="result-label">音频未测 ${qSkippedAudio} 题，未计入得分和学习记录。</div>` : ''}
-      ${coverageText ? `<div class="quiz-validity-note">${escapeHtml(coverageText)}</div>` : ''}
-      ${dimensionHtml ? `<div class="quiz-result-grid">${dimensionHtml}</div>` : ''}
-      <div class="quiz-validity-note">${escapeHtml(listeningNote)}<br>结果只反映当前词库、当前难度与本轮作答，不是 CEFR 定级，也不代表完整罗马尼亚语水平。</div>
-      <div class="result-next">
-        <div class="result-next-title">${escapeHtml(nextTitle)}</div>
-        <div class="result-next-text">${escapeHtml(nextText)}</div>
+      <div class="result-label">
+        ${single ? `<span class="quiz-result-metric">${escapeHtml(single.label)}</span> · ` : ''}
+        ${summary.total ? `本轮得分 ${summary.points}/${summary.total}${summary.partial ? ` · ${summary.partial} 题部分得分` : ''}` : '本轮没有可评分的作答'}
+        ${endedEarly && summary.total ? `<div>提前结束 · 已答 ${summary.total}/${qList.length} 题</div>` : ''}
       </div>
-      <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap">
+      ${qSkippedAudio ? `<div class="result-label">音频未测 ${qSkippedAudio} 题，未计入得分和学习记录。</div>` : ''}
+      ${dimensionHtml ? `<div class="quiz-result-grid">${dimensionHtml}</div>` : ''}
+      ${notFullCredit ? `
+        <details class="missed-items">
+          <summary>回顾未满分题（${notFullCredit}）</summary>
+          <ol>${misses.map(renderMissedAnswer).join('')}</ol>
+        </details>
+        <button class="btn-primary" id="retry-missed" type="button" onclick="retryMissedQuestions()">重练这 ${notFullCredit} 题</button>
+        <p class="retry-note">保留原题和题型，重练单独计分。</p>
+      ` : ''}
+      <div class="result-actions">
         ${quizOrigin && quizOrigin.page !== 'flash' ? `<button class="restart-btn" onclick="switchPage(quizOrigin.page)">返回${escapeHtml(quizOrigin.pageLabel)}</button>` : ''}
-        ${primaryAction}
-        <button class="restart-btn" onclick="switchPage('flash')">返回学习</button>
+        ${followUp}
+        <button class="restart-btn" type="button" onclick="configureQuiz()">重新选题</button>
+        <button class="restart-btn" onclick="switchPage('flash')">返回学习${dueCount ? ` · ${dueCount} 词到期` : ''}</button>
+      </div>
+      <div class="quiz-validity-note">
+        ${coverageText ? `<p>${escapeHtml(coverageText)}</p>` : ''}
+        ${escapeHtml(listeningNote)}${summary.total && !qIsRetry ? summary.evidenceLabel + '。' : ''}结果仅反映本轮作答，不是 CEFR 定级。
       </div>
     </div>`;
 }
@@ -8162,6 +8211,38 @@ function vocabularySearchKey(value) {
   return String(value || '').toLocaleLowerCase('ro').normalize('NFD').replace(/\p{M}/gu, '').trim();
 }
 
+// Build only for words that pass the current filters. A new word index or example bank invalidates it.
+function getSearchFields(w) {
+  if (searchIndex.has(w)) return searchIndex.get(w);
+  const topic = normalizeTopic(w.topic || w.cat);
+  const pos = normalizePartOfSpeech(w.part_of_speech, w);
+  const tags = [w.grammar_data?.scene, w.grammar_data?.usage_note, w.grammar_data?.study_group,
+    topic, pos, getTopicLabel(topic), getPartOfSpeechLabel(pos),
+    getUnitTypeLabel(normalizeUnitType(w.unit_type, w, pos))];
+  const example = getSyncExampleSentence(w);
+  const fields = {
+    ro: vocabularySearchKey(w.ro), zh: vocabularySearchKey(w.zh),
+    tags: vocabularySearchKey(tags.join('\n')),
+    example: vocabularySearchKey([example?.ro, example?.zh].join('\n'))
+  };
+  searchIndex.set(w, fields);
+  return fields;
+}
+
+function renderSearchExample(w, query) {
+  const example = getSyncExampleSentence(w);
+  const highlight = value => {
+    const text = String(value || '').normalize('NFC').trim();
+    const start = vocabularySearchKey(text).indexOf(query);
+    return start < 0 ? escapeHtml(text) : highlightUsage(text, text.slice(start, start + query.length));
+  };
+  const note = w.grammar_data?.usage_note;
+  return `<div class="word-use search-example">
+    <p lang="ro">${highlight(example.ro)}</p><p>${highlight(example.zh)}</p>
+    ${note ? `<p>${escapeHtml(note)}</p>` : ''}
+  </div>`;
+}
+
 function renderListUsage(w, practice) {
   const example = buildExampleSentence(w);
   const usage = w.grammar_data?.usage_note;
@@ -8348,15 +8429,15 @@ function renderList() {
   if (practice) labels.push('先练表达');
   setText('filter-caption', ['筛选', ...labels].join(' · '));
 
+  const exactMatches = [];
   const directMatches = [];
   const relatedMatches = [];
+  const exampleMatches = new Set();
   for (const w of W) {
-    const normalizedTopic = normalizeTopic(w.topic || w.cat);
-    const normalizedPos = normalizePartOfSpeech(w.part_of_speech, w);
     const group = w.grammar_data?.study_group;
     if (!archive && !wordMatchesActiveLearningScope(w)) continue;
-    if (topic !== 'all' && (byScene ? w.grammar_data?.scene : normalizedTopic) !== topic) continue;
-    if (pos !== 'all' && normalizedPos !== pos) continue;
+    if (topic !== 'all' && (byScene ? w.grammar_data?.scene : normalizeTopic(w.topic || w.cat)) !== topic) continue;
+    if (pos !== 'all' && normalizePartOfSpeech(w.part_of_speech, w) !== pos) continue;
     if (focused && (!group || (focus !== 'daily' && group !== focus))) continue;
     if (studyLevel !== 'all' && w.grammar_data?.study_level !== studyLevel) continue;
     if (status !== 'all') {
@@ -8364,16 +8445,17 @@ function renderList() {
       if (level !== status && !(status === 'learning' && level === 'reinforcing')) continue;
     }
 
-    if (!q || [w.ro, w.zh].some(value => vocabularySearchKey(value).includes(q))) {
+    if (!q) {
       directMatches.push(w);
       continue;
     }
-    const labels = [w.grammar_data?.scene,w.grammar_data?.usage_note, group, normalizedTopic, normalizedPos,
-      getTopicLabel(normalizedTopic), getPartOfSpeechLabel(normalizedPos),
-      getUnitTypeLabel(normalizeUnitType(w.unit_type, w, normalizedPos))];
-    if (labels.some(value => vocabularySearchKey(value).includes(q))) relatedMatches.push(w);
+    const fields = getSearchFields(w);
+    if (fields.ro === q || fields.zh === q) exactMatches.push(w);
+    else if (fields.ro.includes(q) || fields.zh.includes(q)) directMatches.push(w);
+    else if (fields.tags.includes(q)) relatedMatches.push(w);
+    else if (q.length >= 2 && fields.example.includes(q)) exampleMatches.add(w);
   }
-  const f = [...directMatches, ...relatedMatches];
+  const f = [...exactMatches, ...directMatches, ...relatedMatches, ...exampleMatches];
   document.getElementById('practice-list-matches').hidden = lookupOnly;
   document.getElementById('practice-list-matches').disabled = !f.length || lookupOnly;
   const editBtns = (w) => userRole === 'admin'
@@ -8411,11 +8493,15 @@ function renderList() {
         ${listQueueAction(w, queueLimit, true)}
         ${editBtns(w)}
       </div>
-      ${focused ? renderListUsage(w, false) : ''}
+      ${exampleMatches.has(w) && !practice ? renderSearchExample(w, q) : focused ? renderListUsage(w, false) : ''}
     </div>`;
   }).join('');
   if (!f.length) {
-    list.innerHTML = `<div class="empty-state">没有找到匹配的词汇。<button class="btn-sm" type="button" onclick="resetListFilters()" style="margin-top:10px">清空搜索与筛选</button></div>`;
+    list.innerHTML = `<div class="empty-state">没有找到匹配的词汇。
+      <div class="search-actions">
+        ${q && !archive ? '<button class="btn-sm" type="button" onclick="document.getElementById(\'list-all\').click()">在全库查找</button>' : ''}
+        <button class="btn-sm" type="button" onclick="resetListFilters()">清空搜索与筛选</button>
+      </div></div>`;
   }
   const summary = document.getElementById('list-summary');
   if (summary) summary.textContent = f.length ? `找到 ${f.length} 个${lookupOnly ? ' · 关闭全库查词可练习本课程' : visible.length < f.length ? ' · 已显示 '+visible.length : ''}` : '找到 0 个';
@@ -9739,10 +9825,12 @@ function getWeekNumber(date) {
 
 // ── Toast 提示 ────────────────────────────────────────────
 
+let toastTimer;
 function showToast(msg) {
   const t = document.getElementById('toast');
   t.textContent = msg; t.classList.add('show');
-  setTimeout(() => t.classList.remove('show'), 2500);
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 2500);
 }
 
 // ── 启动 ─────────────────────────────────────────────────

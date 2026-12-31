@@ -105,7 +105,7 @@
     return result;
   }
 
-  function buildTypeSequence(total, difficulty) {
+  function getDiagnosticCounts(total, difficulty) {
     const ratios = difficulty === 'foundation'
       ? { listening: 0.45, dictation: 0.25, translation: 0.30 }
       : difficulty === 'challenge'
@@ -122,6 +122,12 @@
       counts[order[assigned % order.length]]++;
       assigned++;
     }
+    return counts;
+  }
+
+  function buildTypeSequence(total, difficulty) {
+    const counts = getDiagnosticCounts(total, difficulty);
+    const order = Object.keys(counts);
     const sequence = [];
     while (sequence.length < total) {
       for (const type of order) {
@@ -235,6 +241,7 @@
     getDifficultyRank,
     filterWordsByDifficulty,
     isAssessmentEligible,
+    getDiagnosticCounts,
     buildDiagnosticPlan,
     buildDistractors,
     summarizeResults

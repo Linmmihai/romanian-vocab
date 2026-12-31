@@ -24,13 +24,21 @@ function setUserChipName(nickname) {
   }
 }
 
-/**
- * 切换登录/注册标签
- */
+function togglePassword(button) {
+  const input = document.getElementById(button.getAttribute('aria-controls'));
+  const reveal = input.type === 'password';
+  input.type = reveal ? 'text' : 'password';
+  button.textContent = reveal ? '隐藏' : '显示';
+  button.setAttribute('aria-label', button.textContent + '密码');
+}
+
 function showAuthTab(tab) {
-  document.querySelectorAll('#auth-card .auth-tabs .auth-tab').forEach((b, i) =>
-    b.classList.toggle('active', (i === 0 && tab === 'login') || (i === 1 && tab === 'signup'))
-  );
+  document.querySelectorAll('.password-field input[type=text]').forEach(input => togglePassword(input.nextElementSibling));
+  document.querySelectorAll('#auth-card .auth-tab').forEach(button => {
+    const active = button.getAttribute('aria-controls') === tab + '-form';
+    button.classList.toggle('active', active);
+    button.setAttribute('aria-pressed', String(active));
+  });
   document.getElementById('login-form').style.display = tab === 'login' ? 'block' : 'none';
   document.getElementById('signup-form').style.display = tab === 'signup' ? 'block' : 'none';
   document.getElementById('auth-msg').className = 'auth-msg';
@@ -82,6 +90,9 @@ function showPendingScreen() {
  * 显示登录界面
  */
 function showAuthScreen() {
+  showAuthTab('login');
+  document.getElementById('login-pass').value = '';
+  document.getElementById('signup-pass').value = '';
   document.getElementById('auth-screen').style.display = 'flex';
   document.getElementById('auth-card').style.display = 'block';
   document.getElementById('pending-card').style.display = 'none';
@@ -266,6 +277,14 @@ async function doSignup() {
  */
 async function doLogout() {
   resetQuizSession();
+  invalidateQuizPracticePool();
+  clearListControls();
+  closeAccountMenu();
+  selectPageTab('flash');
+  flipped = false;
+  flashHistory = [];
+  flashOverrideRo = null;
+  lastCardAnswerSnapshot = null;
   scheduleStudyRefresh(Infinity);
   localStorage.removeItem('offline-mode');
   try { await sb.auth.signOut(); } catch {}
